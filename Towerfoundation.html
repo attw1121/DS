@@ -296,10 +296,11 @@ details.fold>summary:hover{color:var(--ink)}
   <div class="armtbl"><table id="qtyArm"></table></div>
   <div class="btns"><button id="armCsv">匯出 CSV</button></div></details>
 
-  <details class="fold" data-k="cad" open><summary>另存 CAD 檔（AutoCAD DWG）</summary>
-  <div class="btns"><button id="cadSave" style="border-color:var(--accent2);color:var(--accent2);font-weight:700">另存 CAD 檔</button><button id="dxfSave" style="border-color:var(--accent2);color:var(--accent2);font-weight:700">產生 DXF</button></div>
+  <details class="fold" data-k="cad" open><summary>圖面輸出</summary>
+  <div class="btns"><button id="cadSave" style="border-color:var(--accent2);color:var(--accent2);font-weight:700">另存 CAD 檔</button><button id="dxfSave" style="border-color:var(--accent2);color:var(--accent2);font-weight:700">產生 DXF</button><button id="dwgPdf" style="border-color:var(--accent2);color:var(--accent2);font-weight:700">匯出PDF圖檔</button></div>
   <div class="sub" style="margin-top:6px"><b>另存 CAD 檔</b>：下載 AutoCAD 指令稿（.scr）。於 AutoCAD 2021 輸入 <b>SCRIPT</b> 選取該檔（或將檔案拖曳到 AutoCAD 視窗），即自動開新圖、插入圖塊（立面為動態圖塊，依配置設定規格與伸出量），繪製支撐架平面圖、型鋼平面圖（最下層型鋼分段、接頭與 U 型座位置）與剖面 a–c、b–d；完成後跳出「另存 DWG」對話框，由使用者選擇儲存位置與檔名。</div>
-  <div class="sub" style="margin-top:6px"><b>產生 DXF</b>：不需 AutoCAD，網頁直接下載 .dxf（支撐架平面圖、型鋼平面圖、剖面 a–c、b–d、尺寸標註）。各桿件依規格以單獨圖塊存放（如 V61150、H66090、D61815；下調整座、U 型座依伸出量各一圖塊）。以 AutoCAD 開啟後另存即為 DWG。</div></details>
+  <div class="sub" style="margin-top:6px"><b>產生 DXF</b>：不需 AutoCAD，網頁直接下載 .dxf（支撐架平面圖、型鋼平面圖、剖面 a–c、b–d、尺寸標註）。各桿件依規格以單獨圖塊存放（如 V61150、H66090、D61815；下調整座、U 型座依伸出量各一圖塊）。以 AutoCAD 開啟後另存即為 DWG。</div>
+  <div class="sub" style="margin-top:6px"><b>匯出PDF圖檔</b>：不需 AutoCAD，網頁直接下載 .pdf，圖面內容與排列同 DXF（上排平面圖、下排剖面）。A3 橫式、黑白向量圖，自動選用可放入圖紙之整數比例並標於右下角；列印時請選「實際大小」。</div></details>
   <div class="sub" style="margin-top:6px">僅計大梁底模（不含側模）；設置作業平台時，模板、角材與型鋼延伸至平台外緣。合板以 3'×6'（910×1820）計片數，未含損耗。</div>
 </aside>
 <main>
@@ -444,14 +445,17 @@ let P={...DEF},HSEL=DEF_H;
 // 各腳地面線：[[距原點 mm, 高程 mm], …]；原點＝該腳大梁中心線與井桶外緣、原地面之交點，高程 0 = 原地面
 const flatGround=()=>({a:[[0,0]],b:[[0,0]],c:[[0,0]],d:[[0,0]]});
 let GROUND=flatGround();
-let MAT={};                       // 支撐桿件選用：key → false 表示不使用（未列出者視為可用）
+const DEF_MAT=()=>({led2400:false}); // 預設不選用：H66240＋D62415（其餘桿件預設選用）
+let MAT=DEF_MAT();                // 支撐桿件選用：key → false 表示不使用（未列出者視為可用）
 const has=k=>MAT[k]!==false;
 const CADDEF={dir:'G:\\電塔\\支撐架圖塊',out:'G:\\電塔\\Towerfoundation_支撐架.dwg'};
 let CAD={...CADDEF};               // 另存 CAD 檔：圖塊資料夾與輸出 DWG 路徑
 let PRJ='';                        // 目前專案名稱
 let QS={cust:'',sales:'',maker:''}; // 數量表表頭：客戶名稱、業務、製表
 function applyState(s){if(s&&typeof s==='object'){if(typeof s.prj==='string')PRJ=s.prj.trim().slice(0,80);
-  if(s.qs&&typeof s.qs==='object')for(const k of ['cust','sales','maker'])if(typeof s.qs[k]==='string')QS[k]=s.qs[k].slice(0,60);if(s.cad&&typeof s.cad==='object'){if(typeof s.cad.dir==='string'&&s.cad.dir.trim())CAD.dir=s.cad.dir;if(typeof s.cad.out==='string'&&s.cad.out.trim())CAD.out=s.cad.out;}if(s.mat&&typeof s.mat==='object')for(const k in s.mat)if(s.mat[k]===false)MAT[k]=false;if(s.stk&&typeof s.stk==='object'){STK={};for(const k in s.stk)if(s.stk[k]===false)STK[k]=false;}for(const k of KEYS)if(isFinite(s[k]))P[k]=+s[k];if(HS.some(h=>h.n===s.hsel))HSEL=s.hsel;
+  if(s.qs&&typeof s.qs==='object')for(const k of ['cust','sales','maker'])if(typeof s.qs[k]==='string')QS[k]=s.qs[k].slice(0,60);if(s.cad&&typeof s.cad==='object'){if(typeof s.cad.dir==='string'&&s.cad.dir.trim())CAD.dir=s.cad.dir;if(typeof s.cad.out==='string'&&s.cad.out.trim())CAD.out=s.cad.out;}
+  MAT={};                          // 有存檔者以存檔內容為準（存檔僅記錄不使用之桿件），不套用 DEF_MAT，以免改變既有專案之配置
+  if(s.mat&&typeof s.mat==='object')for(const k in s.mat)if(s.mat[k]===false)MAT[k]=false;if(s.stk&&typeof s.stk==='object'){STK={};for(const k in s.stk)if(s.stk[k]===false)STK[k]=false;}for(const k of KEYS)if(isFinite(s[k]))P[k]=+s[k];if(HS.some(h=>h.n===s.hsel))HSEL=s.hsel;
   {const bb=cleanBars(s.bars);if(bb)BARS=bb;            // 舊版（角材 f2×f3＋型鋼 hsel）自動轉為兩層墊條
    else if(isFinite(s.f2)||isFinite(s.f3)||s.hsel)BARS=[{t:'tim',b:+s.f3>0?+s.f3:90,h:+s.f2>0?+s.f2:150,dir:'T'},{t:'h',s:HS.some(h=>h.n===s.hsel)?s.hsel:DEF_H,dir:'L'}];}
   if(s.ground)for(const a of 'abcd')if(Array.isArray(s.ground[a])&&s.ground[a].length&&s.ground[a].every(p=>isFinite(p[0])&&isFinite(p[1])))GROUND[a]=s.ground[a].map(p=>[+p[0],+p[1]]);}}
@@ -550,7 +554,7 @@ $('barAdd').onclick=()=>{                           // 新增於最下層，方�
 };
 $('barDef').onclick=()=>{BARS=DEF_BARS();renderBars();update();};
 renderBars();
-$('reset').onclick=()=>{P={...DEF};HSEL=DEF_H;BARS=DEF_BARS();GROUND=flatGround();MAT={};STK={};renderMat();renderStk();renderBars();for(const k of KEYS)$(k).value=P[k];update();fitView();};
+$('reset').onclick=()=>{P={...DEF};HSEL=DEF_H;BARS=DEF_BARS();GROUND=flatGround();MAT=DEF_MAT();STK={};renderMat();renderStk();renderBars();for(const k of KEYS)$(k).value=P[k];update();fitView();};
 
 const CIRC=['','①','②','③','④','⑤','⑥','⑦'];
 const fmt=v=>Math.round(v).toLocaleString('en-US');
@@ -1910,8 +1914,9 @@ function qsRows(L){
 function qsPage(rows,tot,last,pageNo,pages){
   const K=4,W=842,H=595,c=document.createElement('canvas');c.width=W*K;c.height=H*K;
   const g=c.getContext('2d');g.scale(K,K);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#000';g.strokeStyle='#000';
-  const MING='"Times New Roman","PMingLiU","新細明體","MingLiU","Noto Serif TC","Songti TC",serif';
-  const T=(s,x,y,sz,al,bold)=>{g.font=`${bold?'bold ':''}${sz}px ${MING}`;g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(s,x,y);};
+  // 英數字 Times New Roman、中文標楷體（Windows：DFKai-SB；macOS／iOS：BiauKai、Kaiti TC；皆無時用系統明體）
+  const KAI='"Times New Roman","DFKai-SB","標楷體","BiauKai","BiauKaiTC","Kaiti TC","STKaiti","Noto Serif TC",serif';
+  const T=(s,x,y,sz,al,bold)=>{g.font=`${bold?'bold ':''}${sz}px ${KAI}`;g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(s,x,y);};
   const logo=QS_LOGO;if(logo&&logo.complete)g.drawImage(logo,110,46,58,58*logo.height/logo.width);
   T('實固股份有限公司',211,59,12.5,'left',true);
   T('臺中市西屯區台灣大道四段1836號',211,76,11);
@@ -1944,23 +1949,25 @@ function qsPage(rows,tot,last,pageNo,pages){
 }
 let QS_LOGO=null;
 {const t=document.getElementById('qsLogo');if(t){QS_LOGO=new Image();QS_LOGO.src='data:image/png;base64,'+t.textContent.trim();}}
-// 以 JPEG 影像組成 PDF（每頁一張，A4 橫式 842×595 pt）
-function pdfFromJpegs(jpgs,iw,ih){
-  const enc=new TextEncoder(),parts=[];let pos=0;const off=[];
+// 組成 PDF 檔：bodies 為第 1、2、3… 號物件之內容（字串、位元組，或兩者之陣列）；第 1 號須為 Catalog
+function pdfBuild(bodies){
+  const enc=new TextEncoder(),parts=[],off=[];let pos=0;
   const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);pos+=b.length;};
-  const obj=(n,body)=>{off[n]=pos;add(`${n} 0 obj\n`);for(const b of [].concat(body))add(b);add('\nendobj\n');};
   add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
-  const n=jpgs.length,kids=[...Array(n).keys()].map(i=>`${3+i*3} 0 R`).join(' ');
-  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
-  obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
-  jpgs.forEach((j,i)=>{const p=3+i*3,cs=`q 842 0 0 595 0 0 cm /Im0 Do Q`;
-    obj(p,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>`);
-    obj(p+1,[`<< /Length ${cs.length} >>\nstream\n`,cs,'\nendstream']);
-    obj(p+2,[`<< /Type /XObject /Subtype /Image /Width ${iw} /Height ${ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>\nstream\n`,j,'\nendstream']);});
-  const xref=pos,cnt=3+n*3;
-  add(`xref\n0 ${cnt}\n0000000000 65535 f \n`+[...Array(cnt-1).keys()].map(i=>String(off[i+1]).padStart(10,'0')+' 00000 n \n').join(''));
+  bodies.forEach((body,i)=>{off.push(pos);add(`${i+1} 0 obj\n`);for(const b of [].concat(body))add(b);add('\nendobj\n');});
+  const xref=pos,cnt=bodies.length+1;
+  add(`xref\n0 ${cnt}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
   add(`trailer\n<< /Size ${cnt} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   return parts;
+}
+// 以 JPEG 影像組成 PDF（每頁一張，A4 橫式 842×595 pt）
+function pdfFromJpegs(jpgs,iw,ih){
+  const n=jpgs.length,kids=jpgs.map((_,i)=>`${3+i*3} 0 R`).join(' '),cs='q 842 0 0 595 0 0 cm /Im0 Do Q';
+  return pdfBuild(['<< /Type /Catalog /Pages 2 0 R >>',`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`,
+    ...jpgs.flatMap((j,i)=>{const p=3+i*3;return [
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>`,
+      `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`,
+      [`<< /Type /XObject /Subtype /Image /Width ${iw} /Height ${ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>\nstream\n`,j,'\nendstream']];})]);
 }
 $('qsPdf').onclick=async()=>{
   const L=LAY;if(!L||!L.ok){alert('目前沒有配置結果，無法匯出數量表。');return;}
@@ -1999,7 +2006,7 @@ const lispStr=s=>'"'+[...String(s)].map(ch=>{const c=ch.codePointAt(0);
 // 兩種輸出共用同一套配置與座標邏輯，僅輸出端（LNw／PLw／TXw／CIw／DIM／PLAN／EL…）不同。
 function cadScript(mode){
   const g=derive(),L=LAY;if(!L||!L.ok)return null;
-  const DXF=mode==='dxf',X=DXF?new DxfDoc():null;
+  const DXF=mode==='dxf'||mode==='pdf',X=DXF?new DxfDoc():null;      // pdf：同 DXF 之圖元，最後改輸出為 PDF
   const out=[],E=s=>{if(!DXF)out.push(s);},q=lispStr,f1=v=>(Math.round(v*10)/10).toFixed(1);
   const dir=CAD.dir.trim().replace(/\\/g,'/').replace(/\/+$/,''),dwg=CAD.out.trim().replace(/\\/g,'/');
   const PDIR=dir+'/平面圖塊/',VDIR=dir+'/立面圖塊/';
@@ -2301,7 +2308,7 @@ function cadScript(mode){
   // 由使用者於 AutoCAD 對話框選擇 DWG 儲存位置（取消則保留於未存檔之新圖）
   E(`(setq p (getfiled ${q('Save shoring drawing as DWG')} ${q(dwg)} "dwg" 1))`);
   E(`(if p (progn (setvar "FILEDIA" 0) (if (findfile p) (command "_.SAVEAS" "2018" p "_Y") (command "_.SAVEAS" "2018" p)) (setvar "FILEDIA" 1) (princ (strcat ${q('\nShoring drawing saved: ')} p))) (princ ${q('\nNot saved: the drawing remains open; save it manually if needed.')}))(princ)`);
-  return DXF?X.toString():out.join('\r\n')+'\r\n';
+  return mode==='pdf'?dxfToPdf(X):DXF?X.toString():out.join('\r\n')+'\r\n';
 }
 // ---------- DXF（AutoCAD R12 ASCII DXF）產生器：靜態圖塊取自內嵌圖塊庫 ----------
 // 文字、圖層、圖塊名稱中之中文以 \U+XXXX 表示，檔案為純 ASCII。尺寸標註以線、斜線箭頭與文字繪出（1/100 出圖：字高 250）。
@@ -2392,6 +2399,77 @@ class DxfDoc{
     P('0','ENDSEC','0','SECTION','2','ENTITIES');o.push(...this.ents);P('0','ENDSEC','0','EOF');
     return o.join('\r\n')+'\r\n';}
 }
+// ---------- PDF 圖檔：將 DxfDoc 之圖元（線、圓、弧、聚合線、文字、圖塊）轉為向量 PDF（A3 橫式、黑白）----------
+// Helvetica 字寬（1/1000 em，字元 32～126）；與 Arial 相同，用於文字置中、靠右
+const HELV=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,
+  1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,
+  333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const PDF_PEN={STRUCTURE:.25,GROUND:.25,'STEEL-BEARER':.1,'FORMWORK-TIMBER':.07,CENTERLINE:.07,HIDDEN:.07,'SHORING-PLAN':.05,'SHORING-ELEV':.05,ANNOTATION:.07};   // 各圖層線寬（mm，圖紙上）
+function dxfToPdf(X){
+  const N=v=>String(+v.toFixed(3));
+  // 群碼序列 → 圖元 [{t, l, 群碼: 值, v: 頂點}]
+  const parse=arr=>{const out=[];let e=null,pl=null;
+    for(let i=0;i+1<arr.length;i+=2){const c=arr[i],v=arr[i+1];
+      if(c==='0'){e={t:v};if(v==='POLYLINE'){e.v=[];pl=e;out.push(e);}else if(v==='VERTEX')pl.v.push(e);else if(v!=='SEQEND')out.push(e);}
+      else if(c==='8')e.l=v;else e[c]=/^(1|2|7)$/.test(c)?v:+v;}
+    return out;};
+  const chars=s=>[...String(s).replace(/\\U\+([0-9A-Fa-f]{4})/g,(_,h)=>String.fromCharCode(parseInt(h,16)))].map(ch=>{const c=ch.charCodeAt(0);return c<127||(c>160&&c<256)?c:63;});
+  const tw=cs=>cs.reduce((a,c)=>a+(HELV[c-32]??(c===0xD7?584:556)),0)/1000;
+  // 圓弧（起訖角，弧度）→ 貝茲曲線；start=true 時先移至起點
+  const arc=(x,y,r,a0,a1,start)=>{const n=Math.max(1,Math.ceil(Math.abs(a1-a0)/(Math.PI/2)-1e-9)),d=(a1-a0)/n,k=4/3*Math.tan(d/4);let s=start?`${N(x+r*Math.cos(a0))} ${N(y+r*Math.sin(a0))} m `:'';
+    for(let i=0;i<n;i++){const p=a0+i*d,q=p+d,cp=Math.cos(p),sp=Math.sin(p),cq=Math.cos(q),sq=Math.sin(q);
+      s+=`${N(x+r*(cp-k*sp))} ${N(y+r*(sp+k*cp))} ${N(x+r*(cq+k*sq))} ${N(y+r*(sq-k*cq))} ${N(x+r*cq)} ${N(y+r*sq)} c `;}
+    return s;};
+  // 範圍：B＝[xmin,ymin,xmax,ymax]
+  const B0=()=>[Infinity,Infinity,-Infinity,-Infinity],ext=(B,x,y,r=0)=>{B[0]=Math.min(B[0],x-r);B[1]=Math.min(B[1],y-r);B[2]=Math.max(B[2],x+r);B[3]=Math.max(B[3],y+r);};
+  // 線類圖元 → 路徑（並累計範圍）
+  const draw=(e,B)=>{
+    if(e.t==='LINE'){ext(B,e[10],e[20]);ext(B,e[11],e[21]);return `${N(e[10])} ${N(e[20])} m ${N(e[11])} ${N(e[21])} l S\n`;}
+    if(e.t==='CIRCLE'){ext(B,e[10],e[20],e[40]);return arc(e[10],e[20],e[40],0,2*Math.PI,true)+'h S\n';}
+    if(e.t==='ARC'){ext(B,e[10],e[20],e[40]);const a=e[50]*Math.PI/180;let b=e[51]*Math.PI/180;while(b<=a+1e-9)b+=2*Math.PI;return arc(e[10],e[20],e[40],a,b,true)+'S\n';}
+    if(e.t==='POLYLINE'&&e.v.length>1){const v=e.v,n=v.length,cl=e[70]===1;let s=`${N(v[0][10])} ${N(v[0][20])} m `;
+      for(const p of v)ext(B,p[10],p[20]);
+      for(let i=0;i<(cl?n:n-1);i++){const p=v[i],q=v[(i+1)%n],b=p[42]||0,dx=q[10]-p[10],dy=q[20]-p[20],ch=Math.hypot(dx,dy);
+        if(!b||ch<1e-9){s+=`${N(q[10])} ${N(q[20])} l `;continue;}
+        // 凸度 b＝tan(圓心角/4)：圓心在弦中點左側 ch(1−b²)/(4b) 處
+        const h=(1-b*b)/(4*b),cx=(p[10]+q[10])/2-dy*h,cy=(p[20]+q[20])/2+dx*h,r=Math.hypot(p[10]-cx,p[20]-cy),a0=Math.atan2(p[20]-cy,p[10]-cx);
+        ext(B,cx,cy,r);s+=arc(cx,cy,r,a0,a0+4*Math.atan(b),false);}
+      return s+(cl?'h S\n':'S\n');}
+    return '';};
+  // 圖塊 → Form XObject（相同圖塊只存一次）
+  const forms=new Map();
+  for(const [name,arr] of X.blocks){const B=B0(),cs=parse(arr).map(e=>draw(e,B)).join('');if(cs)forms.set(dxfName(name),{id:'B'+forms.size,B,cs});}
+  const BB=B0(),body=[];let pen=null;
+  for(const e of parse(X.ents)){
+    if(e.t==='TEXT'){
+      // 字高＝大寫字高（Arial 為 0.716 em）；水平 72：0 左、1 中、2 右；垂直置中於對齊點
+      const cs=chars(e[1]),fs=e[40]/.716,w=tw(cs)*fs,a=(e[50]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=e[72]===1?-w/2:e[72]===2?-w:0,dy=-e[40]/2;
+      for(const [u,v] of [[dx,dy],[dx+w,dy],[dx,-dy],[dx+w,-dy]])ext(BB,e[11]+u*c-v*s,e[21]+u*s+v*c);
+      const str=cs.map(k=>k===40||k===41||k===92?'\\'+String.fromCharCode(k):k>126?'\\'+k.toString(8):String.fromCharCode(k)).join('');
+      body.push(`BT /F1 ${N(fs)} Tf ${c.toFixed(6)} ${s.toFixed(6)} ${(-s).toFixed(6)} ${c.toFixed(6)} ${N(e[11]+dx*c-dy*s)} ${N(e[21]+dx*s+dy*c)} Tm (${str}) Tj ET\n`);continue;}
+    let d='';
+    if(e.t==='INSERT'){const f=forms.get(e[2]);if(!f)continue;
+      const a=(e[50]||0)*Math.PI/180,m=[e[41]*Math.cos(a),e[41]*Math.sin(a),-e[42]*Math.sin(a),e[42]*Math.cos(a)];
+      for(const x of [f.B[0],f.B[2]])for(const y of [f.B[1],f.B[3]])ext(BB,e[10]+m[0]*x+m[2]*y,e[20]+m[1]*x+m[3]*y);
+      d=`q ${m.map(v=>v.toFixed(8)).join(' ')} ${N(e[10])} ${N(e[20])} cm /${f.id} Do Q\n`;}
+    else d=draw(e,BB);
+    if(!d)continue;
+    if(e.l!==pen){pen=e.l;body.push({pen:PDF_PEN[pen]||.1});}
+    body.push(d);
+  }
+  // A3 橫式 420×297 mm：四邊留白 10 mm、底部另留 6 mm 標示比例；選用可放入之最大整數比例
+  const PW=420,PH=297,MG=10,FT=6,K=72/25.4,W=BB[2]-BB[0],H=BB[3]-BB[1],need=Math.max(W/(PW-2*MG),H/(PH-2*MG-FT));
+  const sc=[20,25,30,40,50,60,75,100,125,150,200,250,300,400,500,600,750,1000].find(v=>v>=need)||Math.ceil(need/100)*100;
+  const k=K/sc,tx=PW/2*K-(BB[0]+BB[2])/2*k,ty=(MG+FT+(PH-2*MG-FT)/2)*K-(BB[1]+BB[3])/2*k;
+  const note=`SCALE 1/${sc} (A3)`,nf=3.5*K,nx=(PW-MG)*K-tw(chars(note))*nf;
+  const cs=`0 G 0 g 1 J 1 j\nq ${k.toFixed(8)} 0 0 ${k.toFixed(8)} ${N(tx)} ${N(ty)} cm\n`+body.map(b=>typeof b==='string'?b:`${N(b.pen*sc)} w\n`).join('')+`Q\nBT /F1 ${N(nf)} Tf ${N(nx)} ${N(MG*K)} Td (${note}) Tj ET\n`;
+  const F=[...forms.values()],xo=F.map((f,i)=>`/${f.id} ${6+i} 0 R`).join(' ');
+  return pdfBuild(['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${N(PW*K)} ${N(PH*K)}] /Resources << /Font << /F1 5 0 R >> /XObject << ${xo} >> >> /Contents 4 0 R >>`,
+    `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    ...F.map(f=>`<< /Type /XObject /Subtype /Form /BBox [${N(f.B[0]-50)} ${N(f.B[1]-50)} ${N(f.B[2]+50)} ${N(f.B[3]+50)}] /Resources << >> /Length ${f.cs.length} >>\nstream\n${f.cs}\nendstream`)]);
+}
 // ---------- 存檔（電腦、Android、iPhone/iPad 共用）----------
 // iPhone/iPad：開啟系統分享選單 →「儲存到檔案」可自選資料夾（iCloud 雲碟、我的 iPhone…）
 // 其他（電腦、Android）：直接下載到「下載」資料夾；若瀏覽器不支援分享則一律改用下載
@@ -2417,6 +2495,12 @@ $('dxfSave').onclick=()=>{
   if(!dxf){alert('目前沒有可用的支撐架配置，無法產生 DXF。');return;}
   const base=(CAD.out.split(/[\\/]/).pop()||'Towerfoundation_支撐架.dwg').replace(/\.dwg$/i,'');
   saveFile([dxf],base+'.dxf','application/dxf');
+};
+$('dwgPdf').onclick=()=>{
+  let pdf=null;try{pdf=cadScript('pdf');}catch(e){alert('匯出 PDF 圖檔失敗：'+e.message);return;}
+  if(!pdf){alert('目前沒有可用的支撐架配置，無法匯出 PDF 圖檔。');return;}
+  const base=(CAD.out.split(/[\\/]/).pop()||'Towerfoundation_支撐架.dwg').replace(/\.dwg$/i,'');
+  saveFile(pdf,base+'.pdf','application/pdf');
 };
 $('cadSave').onclick=()=>{
   const scr=cadScript();if(!scr){alert('目前沒有可用的支撐架配置，無法另存 CAD 檔。');return;}
