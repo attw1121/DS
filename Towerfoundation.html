@@ -230,6 +230,8 @@ details.fold>summary:hover{color:var(--ink)}
   <div class="row"><span class="num sq">台</span><label for="z22">平台延伸寬度</label><select id="z22"><option value="600">600</option><option value="900">900</option><option value="1200">1200</option><option value="1500">1500</option><option value="1800">1800</option><option value="2400">2400</option></select></div>
   <div class="formula" style="margin:-2px 0 4px 34px;color:var(--muted);font-size:12px">延伸寬度採制式橫桿跨距（mm），兩側與梁端共用</div>
   <div class="row"><span class="num sq">台</span><label for="z20">平台面載重 <span class="unit">tf/m²</span></label><input id="z20" type="number" min="0" step="0.05"></div>
+  <div class="row"><span class="num sq">限</span><label for="z31">限制支撐架配置於大梁投影面積內</label><input id="z31" type="checkbox" style="width:18px;height:18px;justify-self:start"></div>
+  <div class="formula" style="margin:-2px 0 4px 34px;color:var(--muted);font-size:12px">勾選：依目前方式於大梁投影範圍內組合跨距配置。兩者皆取符合容許載重下支撐腳數最少之配置。未勾選：另加入外側主架可超出大梁投影（梁端、兩側）之跨距組合，超出量 ≤「可超出大梁投影最大距離」且 ≤ 半跨，與投影內之配置一併比較，腳數相同時不超出者優先</div>
   <details>
     <summary>支撐架設計參數</summary>
     <div class="row"><label for="z25">第一列主架距井桶面 <span class="unit">mm</span></label><input id="z25" type="number" min="100" step="50"></div>
@@ -240,6 +242,7 @@ details.fold>summary:hover{color:var(--ink)}
     <div class="row"><label for="z27">上調整座 U 型鈑長度 <span class="unit">mm</span></label><input id="z27" type="number" min="50" step="5"></div>
     <div class="row"><label for="z29">並排型鋼間隙 <span class="unit">mm</span></label><input id="z29" type="number" min="0" step="1"></div>
     <div class="row"><label for="z30">型鋼梁端最大伸出（型鋼清單整支配置） <span class="unit">mm</span></label><input id="z30" type="number" min="0" step="50"></div>
+    <div class="row"><label for="z32">可超出大梁投影最大距離（未限制於投影內時） <span class="unit">mm</span></label><input id="z32" type="number" min="0" step="50"></div>
     <div class="formula" style="color:var(--muted);font-size:12px">最下層縱向型鋼以整支長度配置（不裁切；型鋼清單有該尺寸用清單長度，否則用業界常規長度 1～12 m）：2×翼寬＋間隙 ≤ 開口寬時兩支並排交錯搭接（重疊段涵蓋 U 座），否則同線對接；相鄰排接頭盡量錯開</div>
     <div class="row"><label for="z7">型鋼容許彎應力 <span class="unit">t/cm²</span></label><input id="z7" type="number" min="0.1" step="0.1"></div>
     <div class="row"><label for="z15">型鋼容許剪應力 <span class="unit">t/cm²</span></label><input id="z15" type="number" min="0.1" step="0.01"></div>
@@ -346,7 +349,7 @@ details.fold>summary:hover{color:var(--ink)}
 const DEF={p1:6000,p2:5725,p3:2300,p4:1900,p5:1700,p6:5000,q1:1600,q2:1000,q3:1000,q4:2000,q5:580,q6:3000,
   f1:21,
   z1:80.84,z2:2.5,z3:2.4,z4:0.2,z8:0.2,z5:1500,z6:200,z7:1.512,z9:3,z10:150,z11:400,
-  z12:75,z13:6,z14:70000,z15:1.008,z16:240,z17:75,z18:6,z19:70000,z20:0.2,z21:1,z22:900,z23:1,z24:0.3,z25:300,z26:170,z27:150,z29:0,z30:500};
+  z12:75,z13:6,z14:70000,z15:1.008,z16:240,z17:75,z18:6,z19:70000,z20:0.2,z21:1,z22:900,z23:1,z24:0.3,z25:300,z26:170,z27:150,z29:0,z30:500,z31:1,z32:300};
 const LEGS=4; // 載重試驗值 = 1 座 4 支腳之整體強度
 const KEYS=Object.keys(DEF);
 // 常用 H 型鋼（CNS/JIS 標準斷面）：H×B×tw×tf (mm), 單位重 kg/m
@@ -493,7 +496,10 @@ function groundProfile(arm,reach,extra){
 const groundIsFlat=a=>GROUND[a].every(p=>Math.abs(p[1])<1e-9);
 const $=id=>document.getElementById(id);
 const curH=()=>HS.find(h=>h.n===HSEL)||HS[0];
-for(const k of KEYS){const el=$(k);el.value=P[k];el.addEventListener('input',()=>{const v=parseFloat(el.value);if(isFinite(v)&&v>=0){P[k]=v;update();}});}
+// 輸入欄（數值、下拉）與選取方塊（checked → 1／0）共用之讀寫
+const setIn=k=>{const el=$(k);if(el.type==='checkbox')el.checked=!!+P[k];else el.value=P[k];};
+const getIn=k=>{const el=$(k);return el.type==='checkbox'?(el.checked?1:0):parseFloat(el.value);};
+for(const k of KEYS){const el=$(k);setIn(k);el.addEventListener(el.type==='checkbox'?'change':'input',()=>{const v=getIn(k);if(isFinite(v)&&v>=0){P[k]=v;update();}});}
 // ---------- 墊條層編輯 ----------
 function renderBars(){
   const opt=(v,t,cur)=>`<option value="${v}"${v===cur?' selected':''}>${t}</option>`;
@@ -554,7 +560,7 @@ $('barAdd').onclick=()=>{                           // 新增於最下層，方�
 };
 $('barDef').onclick=()=>{BARS=DEF_BARS();renderBars();update();};
 renderBars();
-$('reset').onclick=()=>{P={...DEF};HSEL=DEF_H;BARS=DEF_BARS();GROUND=flatGround();MAT=DEF_MAT();STK={};renderMat();renderStk();renderBars();for(const k of KEYS)$(k).value=P[k];update();fitView();};
+$('reset').onclick=()=>{P={...DEF};HSEL=DEF_H;BARS=DEF_BARS();GROUND=flatGround();MAT=DEF_MAT();STK={};renderMat();renderStk();renderBars();for(const k of KEYS)setIn(k);update();fitView();};
 
 const CIRC=['','①','②','③','④','⑤','⑥','⑦'];
 const fmt=v=>Math.round(v).toLocaleString('en-US');
@@ -707,14 +713,15 @@ function drawSect(g,id,left,right){
       const AB=AD.bars||LAY.bars;                              // 本腳墊條（地面有變化之腳獨立配置）
       for(let bi=AB.length-1;bi>=0;bi--){
         const b=AB[bi],sc=b.sec,c=ITEM[sc.item].c;
-        if(b.dir==='L'){el('line',{x1:X(sg*g.R),y1:Y(yAt(g.R)+off+sc.H/2),x2:X(sg*hEnd),y2:Y(yAt(hEnd)+off+sc.H/2),style:`stroke:${c};stroke-width:${Math.max(1.2,sc.H*s)}`},svg);
+        if(b.dir==='L'){const bE=g.R+Math.max(LAY.len,b.len/LAY.sf);
+          el('line',{x1:X(sg*g.R),y1:Y(yAt(g.R)+off+sc.H/2),x2:X(sg*bE),y2:Y(yAt(bE)+off+sc.H/2),style:`stroke:${c};stroke-width:${Math.max(1.2,sc.H*s)}`},svg);
           // 接頭（第 1 排）：段端以短線表示；並排搭接時兩段重疊於 U 鈑長度內
           if(b.splice&&b.splice.joints){const row=b.splice.rows[0],sw=css('--ink')||'#000';
             for(const [i,sg2] of row.entries())for(const [e,k] of [[sg2.a,i>0],[sg2.b,i<row.length-1]])if(k){const t=g.R+e,y=yAt(t)+off;
               el('line',{x1:X(sg*t),y1:Y(y)+4,x2:X(sg*t),y2:Y(y+sc.H)-4,style:`stroke:${sw};stroke-width:1.1`},svg);}}}
         else{const ca=Math.cos(g.ang),sa=Math.sin(g.ang),lenS=LAY.len*LAY.sf;   // 依斜率貼合、不超出型鋼範圍
           const tl=sc.H*Math.tan(g.ang),xMin=sc.B/2+Math.max(0,tl),xMax=lenS-sc.B/2-Math.max(0,-tl);   // 傾斜後不穿入井桶
-          for(const d of b.pos){const xc=Math.min(xMax,Math.max(xMin,d*LAY.sf)),tt=g.R+xc*ca,y0=yAt(tt)+off;
+          for(const d of b.pos){const xc=Math.max(xMin,d<=LAY.len+1e-6?Math.min(xMax,d*LAY.sf):d*LAY.sf),tt=g.R+xc*ca,y0=yAt(tt)+off;
             el('line',{x1:X(sg*tt),y1:Y(y0),x2:X(sg*tt-sg*sa*sc.H),y2:Y(y0+ca*sc.H),style:`stroke:${c};stroke-width:${Math.max(1,sc.B*s)}`},svg);}}
         off+=sc.H;
       }
@@ -872,7 +879,7 @@ function axisCandidates(length,sizes,shortAtStart,startFix){
 }
 // 橫向加兩側 90 cm 平台排；各排分擔線載重（tf/m）
 function extendAcross(ax,width,p,pp){
-  const ext=PWS>0;
+  const ext=PWS>0&&!ax.uni;                               // 單一跨距（未限制於投影內）已含平台寬
   const positions=ext?[ax.positions[0]-PWS,...ax.positions,ax.positions.at(-1)+PWS]:[...ax.positions];
   const gaps=ext?[PWS,...ax.gaps,PWS]:[...ax.gaps];
   const bnd=[-PWS,...positions.slice(1).map((v,i)=>(v+positions[i])/2),width+PWS];
@@ -953,8 +960,8 @@ function layout(g){
   let START=START0,along=alongFor(START0);
   for(let dd=25;!along.length&&dd<=300;dd+=25)for(const s of [START0+dd,START0-dd]){
     if(s<EC)continue;const al=alongFor(s);if(al.length){START=s;along=al;break;}}
-  if(along.length&&START!==START0)warn.push(`第一列主架距井桶面 ${fmt(START0)} mm 時，梁臂（${fmt(beamLen)} mm${PWE?`＋梁端平台 ${fmt(PWE)} mm`:''}）兩端邊距無法同時符合，已自動調整為 ${fmt(START)} mm。`);
-  const across=axisCandidates(w,sizes,false);
+  const startWarn=along.length&&START!==START0?`第一列主架距井桶面 ${fmt(START0)} mm 時，梁臂（${fmt(beamLen)} mm${PWE?`＋梁端平台 ${fmt(PWE)} mm`:''}）兩端邊距無法同時符合，已自動調整為 ${fmt(START)} mm。`:null;
+  let across=axisCandidates(w,sizes,false);
   // ---- 地面高程變化：同一高程之水平地面段若只站一列主架（單支腳），改選可在該段放兩列以上之縱向配置 ----
   //   水平段：地面線相鄰兩點同高者（垂直段、斜坡段為分界）；寬度取梁臂＋梁端平台範圍（0～len）內之長度
   //   寬度 ≥ 最小選用橫桿跨距（最小製式架寬）且段內只有一列主架者計為單支腳；寬度不足者不在此限
@@ -993,10 +1000,43 @@ function layout(g){
       if(gs.length&&!seen.has(gs.join('/'))){const x=mkAlong(gs);if(x){setSingles(x);for(const a of needA)if(x.sb[a].length<best0[a]&&extraA[a].length<3000)extraA[a].push(x);}}
       for(const gp of sizes){if(pos+gp>len-EC+TOLM)continue;gs.push(gp);dfs(gs,pos+gp);gs.pop();}};
     dfs([],START);
-    // 各腳：單支腳最少 → 主跨最大 → 跨數最少；取前 12 組加入候選（其後仍須通過墊條強度、主架載重與高度組立檢核）
+    // 各腳：單支腳最少 → 跨數最少（支撐腳數少）→ 主跨最大；取前 12 組加入候選（其後仍須通過墊條強度、主架載重與高度組立檢核）
     const added=new Set();
-    for(const a of needA){extraA[a].sort((p,q)=>p.sb[a].length-q.sb[a].length||q.nominal-p.nominal||p.gaps.length-q.gaps.length);
+    for(const a of needA){extraA[a].sort((p,q)=>p.sb[a].length-q.sb[a].length||p.gaps.length-q.gaps.length||q.nominal-p.nominal);
       for(const x of extraA[a].slice(0,12))if(!added.has(x)){added.add(x);along.push(x);}}
+  }
+  // ---- 未勾選「限制支撐架配置於大梁投影面積內」：加入可超出大梁投影之跨距組合 ----
+  //   縱向：第一列距井桶面 START0；末列可超出梁端（含梁端平台）≤ min(可超出距離, 末跨/2)，末端邊距（梁內）≤ 末跨/2
+  //   橫向：各排對稱於梁中心；外側排可超出梁側 ≤ min(可超出距離, 邊跨/2)，梁側邊距 ≤ 邊跨/2
+  //   與限制於投影內之組合跨距一併為候選：取符合容許載重下支撐腳數最少者
+  const FREE=!+P.z31,OV=Math.max(0,+P.z32||0),alongR=along,acrossR=across,STARTR=START;let freeUsed=false;
+  if(FREE){
+    const fAl=[],fAc=[],sz=sizes.slice().sort((a,b)=>a-b),keep=(arr,cap)=>{const nMin=Math.min(...arr.map(g=>g.length));
+      return arr.filter(g=>g.length<=nMin+1).sort((p,q)=>p.length-q.length||Math.max(...q)-Math.max(...p)).slice(0,cap);};
+    // 縱向：第一列距井桶面 START0；跨距組合由小至大（短跨在井桶側）；末列超出梁端 ≤ min(可超出距離, 末跨/2)，梁內邊距 ≤ 末跨/2
+    {const raw=[],smax=sz.at(-1);
+     const dfs=(gs,pos,i,g)=>{
+       if(gs.length===g){const s=gs.at(-1),end=len-pos;if(end<=s/2+TOLM&&-end<=Math.min(OV,s/2)+TOLM&&START0<=gs[0]/2+TOLM)raw.push(gs.slice());return;}
+       const r=g-gs.length;if(pos+r*smax<len-smax/2-TOLM)return;
+       for(let j=i;j<sz.length;j++){if(pos+r*sz[j]>len+OV+TOLM)break;gs.push(sz[j]);dfs(gs,pos+sz[j],j,g);gs.pop();}};
+     for(let g=1,g0=0;g<=120&&(!g0||g<=g0+1);g++){dfs([],START0,0,g);if(raw.length&&!g0)g0=g;}
+     for(const gaps of raw.length?keep(raw,80):[]){const positions=[START0];for(const gp of gaps)positions.push(positions.at(-1)+gp);
+       const bnd=[0,...positions.slice(1).map((v,i)=>(v+positions[i])/2),len];
+       const trib=positions.map((_,i)=>Math.max(0,bnd[i+1]-bnd[i])),bTrib=positions.map((_,i)=>Math.max(0,Math.min(beamLen,bnd[i+1])-bnd[i]));
+       fAl.push({gaps,positions,endMargin:len-positions.at(-1),nominal:Math.max(...gaps),trib,bTrib,pTrib:trib.map((v,i)=>Math.max(0,v-bTrib[i])),free:true});}}
+    // 橫向：含兩側平台全寬（不另加平台排），各排對稱於梁中心（跨距左右對稱）；外側排超出 ≤ min(可超出距離, 邊跨/2)，邊距 ≤ 邊跨/2
+    {const WA=w+2*PWS,raw=[],seen=new Set();
+     const add=gaps=>{const T=gaps.reduce((s,v)=>s+v,0),m=(WA-T)/2,g0=gaps[0];if(m>g0/2+TOLM||-m>Math.min(OV,g0/2)+TOLM)return;
+       const key=gaps.join('/');if(!seen.has(key)){seen.add(key);raw.push(gaps);}};
+     // 跨數 g：前半 floor(g/2) 跨任意排列，奇數時加中跨，後半鏡射
+     const dfs=(half,h,g)=>{if(raw.length>=3000)return;
+       if(half.length===h){const mir=half.slice().reverse();if(g%2)for(const c of sz)add([...half,c,...mir]);else add([...half,...mir]);return;}
+       for(const s of sz)if(2*(half.reduce((a,v)=>a+v,0)+s)<=WA+2*OV+TOLM){half.push(s);dfs(half,h,g);half.pop();}};
+     for(let g=1,g0=0;g<=40&&(!g0||g<=g0+1);g++){if(g*sz[0]>WA+2*OV+TOLM)break;dfs([],g>>1,g);if(raw.length&&!g0)g0=g;}
+     for(const gaps of raw.length?keep(raw,60):[]){const T=gaps.reduce((s,v)=>s+v,0),m=(WA-T)/2,positions=[m-PWS];for(const gp of gaps)positions.push(positions.at(-1)+gp);
+       fAc.push({gaps,positions,nominal:Math.max(...gaps),endMargin:m,uni:true});}}
+    // 與限制於投影內之候選一併比較，取符合容許載重下支撐腳數最少者
+    if(fAl.length||fAc.length){for(const x of fAl)setSingles(x);along=[...fAl,...alongR];across=[...fAc,...acrossR];freeUsed=true;}
   }
   if(!along.length)return fail(`第一列主架距井桶面 ${fmt(START0)} mm（含前後 300 mm 內微調）時，梁臂長度放不下符合邊距的制式橫桿跨距，請調整此距離、平台寬度或勾選更多橫桿規格。`);
   if(!across.length)return fail('梁底範圍放不下符合邊距的制式橫桿跨距。');
@@ -1038,7 +1078,7 @@ function layout(g){
   //   每支至少有 2 個支承；井桶端貼齊井桶面，梁端可伸出模板外 ≤ z30；取支數最少 → 伸出最小 → 用料最省 → 利用率最低
   const OHmax=Math.max(0,+P.z30||0),BMIN=50;
   const spliceStock=(x,line,nRows,lens)=>{
-    const U=x.positions.map(v=>v*sf),F=len*sf,hl=Lu/2,o=(BOT.B+gapU)/2,desc=lens.slice().sort((a,b)=>b-a),Lmax=desc[0];
+    const U=x.positions.map(v=>v*sf),hl=Lu/2,F=Math.max(len*sf,U.at(-1)+hl),o=(BOT.B+gapU)/2,desc=lens.slice().sort((a,b)=>b-a),Lmax=desc[0];
     const sup=(s,e)=>U.filter(u=>s<=u+hl-BMIN+TOLM&&e>=u-hl+BMIN-TOLM);
     const piece=(s,e,jS,jE)=>{                            // jS／jE：該端為接頭（需懸臂檢核）
       const su=sup(s,Math.min(e,F));if(su.length<2)return null;
@@ -1079,6 +1119,9 @@ function layout(g){
   // 由下而上逐層：最下層置於主架格點；其上各層依下一層之間距為跨距，求容許間距後等分排列
   const stackFor=(x,fa)=>{
     const res=new Array(NB);let sup;
+    // 未限制於投影內：主架可能超出梁端、兩側 → 橫向型鋼涵蓋最外排、縱向型鋼涵蓋最末列
+    const fp=fa.positions,tx0=Math.min(-PWS,fp[0]-BOT.B/2),tx1=Math.max(w+PWS,fp.at(-1)+BOT.B/2),TL=tx1-tx0,
+      aEnd=Math.max(len,x.positions.at(-1)+(SPL?Math.max(BOT.B,Lu):BOT.B)/2);
     if(botDir==='L'){                                     // 最下層縱向：位於各排（橫向座標），跨越主架縱向間距（沿斜長）
       if(fa.gaps.some(gp=>gp<BOT.B-TOLM))return null;
       const line=Math.max(...fa.sLineLoads)*10;
@@ -1088,7 +1131,7 @@ function layout(g){
         if(!splice){spliceFail=true;return null;}
         splice={...splice,list:STKM?STKM.s:{std:true},over:ti>0,lap:lapMode,Ls,Lu,Uw,gap:gapU,joints:splice.rows.reduce((s,r)=>s+r.length-1,0)};
         if(splice.sck)ck=splice.sck;}                     // 依各支型鋼支點自行判別簡支／連續（及接頭懸臂）之最不利者
-      res[NB-1]={pos:fa.positions.slice(),n:fa.positions.length,ck,len:len*sf,splice,spanTxt:`主架縱向主跨 ${fmt(x.nominal)} mm（沿斜長 ${fmt(x.nominal*sf)}）`};
+      res[NB-1]={pos:fa.positions.slice(),n:fa.positions.length,ck,len:aEnd*sf,splice,spanTxt:`主架縱向主跨 ${fmt(x.nominal)} mm（沿斜長 ${fmt(x.nominal*sf)}）`};
       sup=fa.positions;
     }else{                                                // 最下層橫向：位於各列（縱向座標），跨越主架橫向間距
       if(x.gaps.some(gp=>gp<BOT.B-TOLM))return null;
@@ -1096,7 +1139,7 @@ function layout(g){
       for(let i=0;i<x.positions.length;i++)for(const [a,b] of spanList(fa.positions)){
         const line=(x.bTrib[i]*qOver(ZN,a,b)+x.pTrib[i]*pp)/1000*10,c=barCheck(BOT,line,(b-a)/10,ratio);if(!ck||c.u>ck.u)ck=c;}
       if(ck.u>1+TOLM)return null;
-      res[NB-1]={pos:x.positions.slice(),n:x.positions.length,ck,len:Wt,spanTxt:`主架橫向間距 ${fa.gaps.map(fmt).join('、')} mm`};
+      res[NB-1]={pos:x.positions.slice(),n:x.positions.length,ck,len:TL,x0:tx0,spanTxt:`主架橫向間距 ${fa.gaps.map(fmt).join('、')} mm`};
       sup=x.positions;
     }
     if(NB===1){                                           // 僅一層：模板直接跨越最下層構件
@@ -1112,15 +1155,16 @@ function layout(g){
       const ep=dir==='T'?evenPos(0,len,pm):evenPos(-PWS,w+PWS,pm);
       if(ep.ns>400||ep.pit<sc.B-TOLM)return null;
       let ck=null;for(const [a,b] of sp){const c=barCheck(sc,qSpan(dir,a,b)*ep.pit/1000*10,(b-a)*f/10,ratio);if(!ck||c.u>ck.u)ck=c;}
-      res[k]={pos:ep.pos,n:ep.ns+1,pitch:ep.pit,maxPitch:pm,gov,ck,len:dir==='T'?Wt:len*sf,spanTxt:spanTxt(sp,dir)};
+      res[k]={pos:ep.pos,n:ep.ns+1,pitch:ep.pit,maxPitch:pm,gov,ck,...(k===NB-2&&dir!==botDir?(dir==='T'?{len:TL,x0:tx0}:{len:aEnd*sf}):{len:dir==='T'?Wt:len*sf}),spanTxt:spanTxt(sp,dir)};
       sup=ep.pos;
     }
     return res;
   };
   const grids=[];
+  const buildGrids=()=>{
   for(const y of across){
-    if(PWS>0&&(y.positions[0]>PWS/2+TOLM||y.endMargin>PWS/2+TOLM))continue;
-    if(botDir==='L'&&y.positions[0]<BOT.B/2-TOLM)continue;
+    if(PWS>0&&!y.uni&&(y.positions[0]>PWS/2+TOLM||y.endMargin>PWS/2+TOLM))continue;
+    if(botDir==='L'&&!y.uni&&y.positions[0]<BOT.B/2-TOLM)continue;
     const fa=extendAcross(y,w,p,pp);
     fa.pLineLoads=extendAcross(y,w,pp,pp).lineLoads;
     fa.sLineLoads=fa.lineLoads.map((v,i)=>PWE>0?Math.max(v,fa.pLineLoads[i]):v);
@@ -1132,7 +1176,8 @@ function layout(g){
       const memCount=stack.reduce((s,r,i)=>s+(i<NB-1?r.n:0),0);
       grids.push({x,y,fa,legCount,stack,memCount,legP,Pmax});
     }
-  }
+  }};
+  buildGrids();
   if(!grids.length){
     if(boardFail)return fail(`僅一層墊條時模板直接跨越墊條，最小跨距 ${fmt(boardFail)} mm 仍大於模板容許板跨 ${fmt(boardSpan*1000)} mm；請新增墊條層或加厚模板。`);
     if(spliceFail&&STKM&&!STKM.on.length)return fail(`型鋼清單中 ${stkName(STKM.s)} 之長度均未啟用，請於「型鋼清單」勾選可用長度。`);
@@ -1141,7 +1186,10 @@ function layout(g){
     return fail('目前沒有同時符合模板、墊條強度與單支主架載重的制式配置，請調整墊條材料、方向或載重試驗值。');
   }
   const avg=a=>a.gaps.reduce((s,v)=>s+v,0)/a.gaps.length;
-  const gKey=(a,b)=>b.x.nominal-a.x.nominal||avg(b.x)-avg(a.x)||a.legCount-b.legCount||a.memCount-b.memCount||b.y.nominal-a.y.nominal;
+  // 排序：支撐腳數最少（皆已符合單支主架容許載重）→ 縱向主跨最大 → 平均跨距最大 → 墊條支數最少 → 橫向主跨最大
+  // 腳數相同時，不超出大梁投影者優先
+  const ovr=q=>(q.x.positions.at(-1)>len+1?1:0)+(q.fa.positions[0]<-PWS-1||q.fa.positions.at(-1)>w+PWS+1?1:0);
+  const gKey=(a,b)=>a.legCount-b.legCount||ovr(a)-ovr(b)||b.x.nominal-a.x.nominal||avg(b.x)-avg(a.x)||a.memCount-b.memCount||b.y.nominal-a.y.nominal;
   grids.sort(gKey);
   // ---- 高度組立：各腳依其地面線（GROUND，原點＝與井桶相交處）；同一腳內下調整座伸出量取同一圓盤相位，使相鄰主架圓盤同高 ----
   const uMin=P.z10,uMax=Math.max(P.z10,P.z11),JMIN=80,JMAX=450;
@@ -1203,7 +1251,7 @@ function layout(g){
   };
   // 選定：各大梁依地面線分組（地面線完全相同者為一組，共用配置）；地面高程與其他大梁不同之大梁自成一組，
   //   支撐架配置（縱向列距、橫向排距、墊條）完全獨立，不與其他大梁連動。
-  //   地面平坦之組：僅原有候選，依主跨最大…排序；地面有變化之組：單支腳最少 → 主跨最大 …；皆須能以現有材料組立
+  //   地面平坦之組：僅原有候選，依支撐腳數最少 → 主跨最大…排序；地面有變化之組：單支腳最少 → 支撐腳數最少 …；皆須能以現有材料組立
   const BCC=new Map(),bc=(x,a)=>{if(!BCC.has(x))BCC.set(x,{});const m=BCC.get(x);if(!(a in m))m[a]=buildCols(x,a);return m[a];};
   const baseList=grids.filter(gr=>!gr.x.ext).length?grids.filter(gr=>!gr.x.ext):grids;
   const GRP=new Map();for(const a of ARM4){const key=JSON.stringify(groundPts(a));if(!GRP.has(key))GRP.set(key,[]);GRP.get(key).push(a);}
@@ -1216,6 +1264,10 @@ function layout(g){
     for(const a of G){armSel[a]=gr;armCols[a]=bc(gr.x,a);}
   }
   const sel=armSel[FLAT[0]||'a'];
+  {const used=[...new Set(Object.values(armSel))];
+   if(startWarn&&used.some(q=>!q.x.free))warn.push(startWarn);
+   if(freeUsed){const oA=used.some(q=>q.x.positions.at(-1)>len+1),oS=used.some(q=>q.fa.positions[0]<-PWS-1||q.fa.positions.at(-1)>w+PWS+1);
+     warn.push(`未限制於大梁投影內：取符合容許載重下支撐腳數最少之配置${oA||oS?`；${[oA?'末列主架超出梁端':'',oS?'外側排主架超出梁側':''].filter(Boolean).join('、')}，型鋼延伸至超出之主架`:'（未超出大梁投影）'}。`);}}
   const fa=sel.fa,k=fa.positions.length;
   for(const a of VAR){const x=armSel[a].x,y=armSel[a].fa,mates=ARM4.filter(b=>b!==a&&armSel[b]===armSel[a]&&VAR.includes(b));
     warn.push(`${a} 腳地面高程與其他大梁不同：支撐架獨立配置${mates.length?`（與地面線相同之 ${mates.join('、')} 腳共用）`:''}，縱向間距 ${x.gaps.map(fmt).join('/')}（共 ${x.positions.length} 列）、橫向 ${y.gaps.map(fmt).join('/')}（共 ${y.positions.length} 排）${x.sb[a].length?'':'，同一高程之地面皆至少有兩列主架'}。`);
@@ -1368,7 +1420,7 @@ function shoreQty(g,L){
     ['單支主架容許強度（試驗值 ÷ 安全係數 ÷ 4 支腳）',`${P.z1} ÷ ${P.z2} ÷ ${LEGS} = ${L.Pallow.toFixed(3)} tf`],
     ['梁下面載重（D/L 取最大梁深 + 衝擊 + L/L）',`${L.p.toFixed(3)} tf/m²（不計塔腳墩座重量）`],
     ['作業平台',`兩側：${L.PWS?fmt(L.PWS)+' mm':'不設'}；梁端：${L.PWE?fmt(L.PWE)+' mm':'不設'}${L.PWS||L.PWE?`；平台面載重 ${L.pp.toFixed(3)} tf/m²`:''}`],
-    ['<b>配置結果</b>',`<b style="color:#16a34a">${L.grids} 組候選中，取縱向主跨最大者</b>`],
+    ['<b>配置結果</b>',`<b style="color:#16a34a">${L.grids} 組候選中，取支撐腳數最少者（符合容許載重）</b>`],
     ...(()=>{const AA=['a','b','c','d'],ind=AA.filter(a=>L.arms[a].indep),shr=AA.filter(a=>!L.arms[a].indep);
       const txt=A=>`縱向：邊距 ${fmt(A.along.positions[0])}／${A.along.gaps.map(fmt).join('、')}　共 ${A.n} 列；橫向（含兩側平台）：${A.across.gaps.map(fmt).join('、')}　共 ${A.k} 排；每梁臂 ${A.k} × ${A.n} = ${A.k*A.n} 支`;
       if(!ind.length)return [['縱向間距（井桶側 → 梁端平台）',`邊距 ${fmt(L.along.positions[0])}／${L.along.gaps.map(fmt).join('、')}　共 ${L.n} 列`],
@@ -1700,9 +1752,9 @@ function buildForm(g,parent){
   const L0=L;
   // 鋼材斷面：每層共用一個擠出幾何（橫向：沿 z 擠出梁寬；縱向：沿 x 擠出斜長）
   const mkGeos=L=>L.bars.map(b=>{if(b.sec.tim)return null;
-    if(b.dir==='T'){const geo=new THREE.ExtrudeGeometry(barShape(b.sec),{depth:Wd*S,bevelEnabled:false});geo.translate(0,0,-Wd/2*S);return geo;}
+    if(b.dir==='T'){const geo=new THREE.ExtrudeGeometry(barShape(b.sec),{depth:b.len*S,bevelEnabled:false});geo.translate(0,0,-b.len/2*S);return geo;}
     // 有接頭分段時擠出 1 mm，各段以 scale.x 伸縮至該段長度
-    const geo=new THREE.ExtrudeGeometry(barShape(b.sec),{depth:(b.splice?1:lenS)*S,bevelEnabled:false});geo.rotateY(Math.PI/2);return geo;});
+    const geo=new THREE.ExtrudeGeometry(barShape(b.sec),{depth:(b.splice?1:b.len)*S,bevelEnabled:false});geo.rotateY(Math.PI/2);return geo;});
   // 鋼材墊條：每支單獨一個資訊物件（點選時僅該支高亮），前段列出該支之位置、長度、接頭，其後為該層共用資訊
   const one=(base,rows)=>({...base,title:base.title.replace('墊條：','墊條（單支）：'),rows:[...rows,...base.rows.filter(r=>r[0]!=='數量')]});
   const Lu=+P.z27||150;
@@ -1719,10 +1771,11 @@ function buildForm(g,parent){
     L.bars.forEach((b,i)=>{
       const sc=b.sec,m=barMat(sc);CUR=infos[i];
       if(b.dir==='T'){
-        for(const d of b.pos){const x=Math.min(lenS-sc.B/2,Math.max(sc.B/2,d*L.sf));
-          if(sc.tim)box(sub,m,sc.B,sc.H,Wd,x,y-sc.H/2,0);
-          else{const me=new THREE.Mesh(geos[i],m);me.position.set(x*S,y*S,0);
-            me.userData.info=one(CUR,[['位置',`${AN}，第 ${b.pos.indexOf(d)+1} 支／共 ${b.n} 支（距井桶面沿斜長 ${fmt(x)} mm）`],['本支長度',`${fmt(Wd)} mm（${(Wd/1000*sc.kg).toFixed(1)} kg）`]]);sub.add(me);}}
+        const zc=(b.x0??-PWS)+b.len/2-g.w/2;   // 未限制於投影內時，橫向型鋼可超出兩側
+        for(const d of b.pos){const x=Math.max(sc.B/2,d<=L.len+1e-6?Math.min(lenS-sc.B/2,d*L.sf):d*L.sf);
+          if(sc.tim)box(sub,m,sc.B,sc.H,b.len,x,y-sc.H/2,zc);
+          else{const me=new THREE.Mesh(geos[i],m);me.position.set(x*S,y*S,zc*S);
+            me.userData.info=one(CUR,[['位置',`${AN}，第 ${b.pos.indexOf(d)+1} 支／共 ${b.n} 支（距井桶面沿斜長 ${fmt(x)} mm）`],['本支長度',`${fmt(b.len)} mm（${(b.len/1000*sc.kg).toFixed(1)} kg）`]]);sub.add(me);}}
       }else{
         if(b.splice)b.pos.forEach((v,j)=>{const row=b.splice.rows[j],sp=b.splice;row.forEach((s,k)=>{const n=v-g.w/2+s.off,x0=s.a*L.sf,ln=(s.b-s.a)*L.sf;
           const me=new THREE.Mesh(geos[i],m);me.position.set(x0*S,y*S,n*S);me.scale.x=ln;
@@ -1736,9 +1789,9 @@ function buildForm(g,parent){
             ...(s.ck&&s.ck.base?[['本支檢核',`下方 ${s.ck.ns} 個支點 → ${ckTxt(s.ck.base,'跨距')}`],...(s.ck.cw?[['接頭懸臂',ckTxt(s.ck.cw,'懸臂長')]]:[])]:[])]);
           sub.add(me);});});
         else for(const v of b.pos){const n=v-g.w/2;
-          if(sc.tim)box(sub,m,lenS,sc.H,sc.B,lenS/2,y-sc.H/2,n);
+          if(sc.tim)box(sub,m,b.len,sc.H,sc.B,b.len/2,y-sc.H/2,n);
           else{const me=new THREE.Mesh(geos[i],m);me.position.set(0,y*S,n*S);
-            me.userData.info=one(CUR,[['位置',`${AN}，第 ${b.pos.indexOf(v)+1} 排／共 ${b.n} 排（距梁中心 ${fmt(n)} mm）`],['本支長度',`${fmt(lenS)} mm（${(lenS/1000*sc.kg).toFixed(1)} kg）`]]);sub.add(me);}}
+            me.userData.info=one(CUR,[['位置',`${AN}，第 ${b.pos.indexOf(v)+1} 排／共 ${b.n} 排（距梁中心 ${fmt(n)} mm）`],['本支長度',`${fmt(b.len)} mm（${(b.len/1000*sc.kg).toFixed(1)} kg）`]]);sub.add(me);}}
       }
       y-=sc.H;
     });
@@ -2251,9 +2304,11 @@ function cadScript(mode){
        segDim(jO,nMax-L.pos[jO]+900);
        if(jI>=0&&sp.joints)segDim(jI,-(L.pos[jI]-nMin+900));
      }else if(bb.dir==='L'){
-       for(const n of L.pos)PLw('H',1,[PP(a,g.R,n-hb),PP(a,tEnd,n-hb),PP(a,tEnd,n+hb),PP(a,g.R,n+hb)]);
-       chainS(a,[g.R,tEnd],nMax,900);
-     }else for(const col of cols)PLw('H',1,[PP(a,col.t-hb,-hw-PWS),PP(a,col.t+hb,-hw-PWS),PP(a,col.t+hb,hw+PWS),PP(a,col.t-hb,hw+PWS)]);
+       const bE=g.R+Math.max(L.len,L.bars.at(-1).len/L.sf);
+       for(const n of L.pos)PLw('H',1,[PP(a,g.R,n-hb),PP(a,bE,n-hb),PP(a,bE,n+hb),PP(a,g.R,n+hb)]);
+       chainS(a,[g.R,bE],nMax,900);
+     }else{const B2=L.bars.at(-1),n0=(B2.x0??-PWS)-hw,n1=n0+B2.len;      // 橫向：未限制於投影內時可超出兩側
+       for(const col of cols)PLw('H',1,[PP(a,col.t-hb,n0),PP(a,col.t+hb,n0),PP(a,col.t+hb,n1),PP(a,col.t-hb,n1)]);}
      chainAl(uniq(L.pos).map(n=>PP(a,cols.at(-1).t,n)),-(tEnd-cols.at(-1).t+800),SUP);
      tag(PP(a,g.L/2+PWE+3500,0),arm);
    }
@@ -2286,7 +2341,7 @@ function cadScript(mode){
         const bb=AB[bi],sc=bb.sec,ly=sc.tim?'F':'H';
         if(bb.dir==='L'&&bb.splice)for(const s of bb.splice.rows[0]){const t1=g.R+s.a,t2=g.R+s.b;     // 第 1 排各段（接頭處段端線；搭接段重疊）
           PLw(ly,1,[W(sg*t1,yAt(t1)+off),W(sg*t2,yAt(t2)+off),W(sg*t2,yAt(t2)+off+sc.H),W(sg*t1,yAt(t1)+off+sc.H)]);}
-        else if(bb.dir==='L')for(const dy of [off,off+sc.H])LNw(ly,W(sg*g.R,yAt(g.R)+dy),W(sg*hEnd,yAt(hEnd)+dy));
+        else if(bb.dir==='L'){const bE=g.R+Math.max(L.len,bb.len/L.sf);for(const dy of [off,off+sc.H])LNw(ly,W(sg*g.R,yAt(g.R)+dy),W(sg*bE,yAt(bE)+dy));}
         else{
           // 橫向墊條斷面：底邊貼合下層（依梁底斜率旋轉），且整支落在型鋼長度範圍內（井桶面～梁端，沿斜長）
           const ca=Math.cos(g.ang),sa=Math.sin(g.ang),lenS=L.len*L.sf;
@@ -2295,7 +2350,7 @@ function cadScript(mode){
           // 斷面隨斜率傾斜後，上緣會偏向井桶（或梁端）H·tanθ：兩端各再內縮，使整支位於井桶外側且不超出型鋼端
           const tl=sc.H*Math.tan(g.ang),xMin=sc.B/2+Math.max(0,tl),xMax=lenS-sc.B/2-Math.max(0,-tl);
           for(const d of bb.pos){
-            const xc=Math.min(xMax,Math.max(xMin,d*L.sf)),[ua,ya]=at(xc-sc.B/2),[ub,yb]=at(xc+sc.B/2);
+            const xc=Math.max(xMin,d<=L.len+1e-6?Math.min(xMax,d*L.sf):d*L.sf),[ua,ya]=at(xc-sc.B/2),[ub,yb]=at(xc+sc.B/2);
             PLw(ly,1,[W(ua,ya),W(ub,yb),W(ub+nx*sc.H,yb+ny*sc.H),W(ua+nx*sc.H,ya+ny*sc.H)]);
           }
         }
@@ -2699,7 +2754,7 @@ function prjName(){const n=$('prjName').value.trim().slice(0,80);if(!n){prjMsg('
 function prjApply(d,name){
   P={...DEF};HSEL=DEF_H;BARS=DEF_BARS();GROUND=flatGround();MAT={};STK={};CAD={...CADDEF};
   applyState(d);PRJ=name||PRJ;
-  renderMat();renderStk();renderBars();for(const k of KEYS)$(k).value=P[k];$('prjName').value=PRJ;
+  renderMat();renderStk();renderBars();for(const k of KEYS)setIn(k);$('prjName').value=PRJ;
   update();fitView();prjTitle();
 }
 function prjTitle(){document.title=(PRJ?PRJ+' － ':'')+'井桶十字梁模型';}
@@ -2870,7 +2925,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')clearPick();});
 $('recalc').onclick=()=>{ // re-read every input box, then recalculate and re-layout
-  for(const k of KEYS){const v=parseFloat($(k).value);if(isFinite(v)&&v>=0)P[k]=v;}
+  for(const k of KEYS){const v=getIn(k);if(isFinite(v)&&v>=0)P[k]=v;}
   update();
 };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',update);
