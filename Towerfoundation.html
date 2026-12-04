@@ -1220,6 +1220,9 @@ function layout(g){
   const arms={};
   for(const a of ['a','b','c','d']){
     const cols=armCols[a];cur={cnt:{},cntT:{}};
+    // 兩主架之間的地面轉折點（不含主架本身位置）；地面為折線，桿件為直線，只需檢查轉折點
+    const gpts=groundPts(a),GCLR=50;
+    const gndBetween=(A,C)=>{const lo=Math.min(A.d,C.d)+1,hi=Math.max(A.d,C.d)-1;return gpts.filter(([d])=>d>lo&&d<hi);};
     if(!cols.aligned)warn.push(`${a} 腳地面高差使下調整座（80～450 mm）無法讓各主架圓盤同高，橫桿可能無法水平拉設，請調整地面線。`);
     for(const col of cols){if(!col.low){add('J48601 下調整座',k,'jack');add('V62020 標準基座',k,'sock');}add(uName,k,'uh');for(const pc of col.pieces)add(pc.name,k,pc.type);}
     if(cols.some(c=>c.low))warn.push(`${a} 腳第 ${cols.map((c,i)=>c.low?i+1:0).filter(Boolean).join('、')} 列支撐淨高不足，改用下底座 J60350 上接輔助桿（無下調整座，僅以上調整座調整高度）。`);
@@ -1248,6 +1251,16 @@ function layout(g){
       for(const [X,Y] of [[A,C],[C,A]]){const h=Math.max(...ringsOf(X));
         if(hasRing(Y,h)&&!bay.lv.some(v=>Math.abs(v-h)<1)){bay.lv.push(h);bay.endLed=true;}}
       bay.lv.sort((p,q)=>p-q);
+      // 地面干涉：沿梁方向兩主架間之地面（台階、凸起）若高於橫桿（扣淨距），橫桿往上一個圓盤（+50 cm），仍衝突再往上
+      bay.gnd=bay.a[1]===bay.b[1]?gndBetween(A,C):[];bay.lvUp=[];
+      if(bay.gnd.length){const out=[];
+        for(const h0 of bay.lv){let h=h0;
+          while(bay.gnd.some(([,z])=>z+GCLR>h)&&hasRing(A,h+500)&&hasRing(C,h+500))h+=500;
+          if(bay.gnd.some(([,z])=>z+GCLR>h)){bay.gHit=true;continue;}       // 已無圓盤可上移 → 不設置並警告
+          if(h!==h0)bay.lvUp.push(h);
+          if(!out.some(v=>Math.abs(v-h)<1))out.push(h);}
+        bay.lvUp=bay.lvUp.filter((v,i,s)=>s.indexOf(v)===i);bay.lv=out.sort((p,q)=>p-q);
+        if(bay.lvUp.length)bay.gUp=true;}
       add(ledName(bay.len),bay.lv.length,'led');bay.diag=[];bay.br=false;
     }
     for(const col of cols)col.topLed=-Infinity;
@@ -1288,9 +1301,23 @@ function layout(g){
         }
         else drop=(hi>short+1e-3)?500:0;
         lo-=drop;hi-=drop;
-        bay.diag.push({y0:lo,y1:hi,drop,hiSide});add(diagName(bay.len),1,'dia');
+        // 地面干涉：斜桿兩種方向（高端在任一側）皆須離地；衝突則整支往上一個圓盤（+50 cm），兩主架須有對應圓盤
+        let up=0;
+        if(bay.gnd.length){
+          const hit=(l,h)=>bay.gnd.some(([d,z])=>{const t=(d-A.d)/(C.d-A.d);return z+GCLR>Math.min(l+(h-l)*t,h+(l-h)*t);});
+          const has=(c,h)=>c.rings.some(v=>Math.abs(v-h)<1);
+          while(hit(lo+up,hi+up)&&has(A,lo+up+500)&&has(C,lo+up+500)&&has(A,hi+up+500)&&has(C,hi+up+500))up+=500;
+          if(hit(lo+up,hi+up)){bay.gHit=true;continue;}                       // 已無圓盤可上移 → 不設置並警告
+          if(bay.diag.some(dg=>Math.abs(dg.y0-(lo+up))<1))continue;          // 上移後與其他層重疊 → 不重複設置
+          if(up)bay.gUp=true;
+        }
+        bay.diag.push({y0:lo+up,y1:hi+up,drop,hiSide,up});add(diagName(bay.len),1,'dia');
       }
     }
+    {const pairs=f=>[...new Set(bays.filter(f).map(b=>`第 ${b.a[0]+1}～${b.b[0]+1} 列`))].join('、');
+     const up=pairs(b=>b.gUp),hitP=pairs(b=>b.gHit);
+     if(up)warn.push(`${a} 腳${up}之間地面較高（台階或凸起），與地面衝突之橫桿、斜桿已往上移一個圓盤（50 cm）。`);
+     if(hitP)warn.push(`${a} 腳${hitP}之間地面過高，部分橫桿或斜桿上方已無圓盤可上移，已不設置，請調整地面線或主架間距。`);}
     arms[a]={cols,bays,units,cnt:cur.cnt,cntT:cur.cntT};cur=null;
   }
   const armLoad=sel.legP.flat().reduce((s,v)=>s+v,0);
@@ -1745,7 +1772,7 @@ function buildShore(g,L,parent){
       const code=`H66${String(bay.len/10).padStart(3,'0')} 橫桿 ${(bay.len/1000).toFixed(1)}m`;
       bay.lv.forEach((y,li)=>{
         CUR={type:'led',title:code,rows:[['位置',where],['方向',dir],['規格',SPEC.led],['長度',el2(bay.len)],
-          ['拉設高程',`${el2(y)}（第 ${li+1} 層／共 ${bay.lv.length} 層）`],
+          ['拉設高程',`${el2(y)}（第 ${li+1} 層／共 ${bay.lv.length} 層）${(bay.lvUp||[]).some(v=>Math.abs(v-y)<1)?'；兩主架間地面較高，往上移一個圓盤避開地面':''}`],
           ['載重狀況','水平繫桿：連結主架、縮短主架挫屈長度，不承受垂直載重'],
           ['相鄰主架軸力',`${L.legP[bay.a[0]][bay.a[1]].toFixed(3)} / ${L.legP[bay.b[0]][bay.b[1]].toFixed(3)} tf`]]};
         rod(arm,MI.led,24.1,[A.t+ex,y,na+ez],[B.t-ex,y,nb-ez]);
@@ -1762,7 +1789,7 @@ function buildShore(g,L,parent){
         const bHigh=dg.hiSide?dg.hiSide==='b':(oddLine?leftUpB:!leftUpB);
         CUR={type:'dia',title:`D6${String(bay.len/100).padStart(2,'0')}15 斜桿 ${(bay.len/1000).toFixed(1)}×1.5m`,rows:[
           ['位置',where],['方向',dir+'；'+(along?'第 '+(bay.a[1]+1)+' 排':'第 '+(bay.a[0]+1)+' 列')+(dg.hiSide?'：末端兩側主架高度不同，高端轉向較高主架（'+(dg.hiSide==='b'?'第 '+(bay.b[0]+1)+'列第'+(bay.b[1]+1)+'排':'第 '+(bay.a[0]+1)+'列第'+(bay.a[1]+1)+'排')+'）':(oddLine?'（單數）：右下 → 左上':'（雙數）：左下 → 右上'))],['規格',SPEC.dia],['尺寸',`跨距 ${el2(bay.len)} × 高 ${el2(h)}，長 ${el2(Math.hypot(bay.len,h))}`],
-          ['拉設高程',`${el2(y0)} ～ ${el2(y1)}（第 ${m+1} 層／共 ${bay.diag.length} 層）${dg.drop?'；原位置高度不足，整支下移 50 cm':''}`],
+          ['拉設高程',`${el2(y0)} ～ ${el2(y1)}（第 ${m+1} 層／共 ${bay.diag.length} 層）${dg.drop?'；原位置高度不足，整支下移 50 cm':''}${dg.up?`；兩主架間地面較高，整支上移 ${dg.up/10} cm 避開地面`:''}`],
           ['載重狀況','斜撐：提供架體側向勁度、防止扭曲變形，不計入垂直載重']]};
         const p0=[A.t+ex,bHigh?y0:y1,na+ez],p1=[B.t-ex,bHigh?y1:y0,nb-ez];
         rod(arm,MI.dia,24.1,p0,p1);
