@@ -1253,6 +1253,9 @@ function layout(g){
       // 最末端圓盤：若相鄰主架於同高度亦有圓盤，則以橫桿連結
       for(const [X,Y] of [[A,C],[C,A]]){const h=Math.max(...ringsOf(X));
         if(hasRing(Y,h)&&!bay.lv.some(v=>Math.abs(v-h)<1)){bay.lv.push(h);bay.endLed=true;}}
+      // 兩主架共有之最高圓盤：架頂須以橫桿連結（如一側頂部為輔助桿、另一側為主架時，兩者同高之主架頂圓盤）
+      if(!(A.low&&C.low)){const com=ringsOf(A).filter(h=>hasRing(C,h));
+        if(com.length){const h=Math.max(...com);if(!bay.lv.some(v=>Math.abs(v-h)<1)){bay.lv.push(h);bay.topLedAdd=true;}}}
       bay.lv.sort((p,q)=>p-q);
       // 地面干涉：沿梁方向兩主架間之地面（台階、凸起）若高於橫桿（扣淨距），橫桿往上一個圓盤（+50 cm），仍衝突再往上
       bay.gnd=bay.a[1]===bay.b[1]?gndBetween(A,C):[];bay.lvUp=[];
