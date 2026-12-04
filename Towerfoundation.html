@@ -954,6 +954,43 @@ function layout(g){
     if(s<EC)continue;const al=alongFor(s);if(al.length){START=s;along=al;break;}}
   if(along.length&&START!==START0)warn.push(`第一列主架距井桶面 ${fmt(START0)} mm 時，梁臂（${fmt(beamLen)} mm${PWE?`＋梁端平台 ${fmt(PWE)} mm`:''}）兩端邊距無法同時符合，已自動調整為 ${fmt(START)} mm。`);
   const across=axisCandidates(w,sizes,false);
+  // ---- 地面高程變化：同一高程之水平地面段若只站一列主架（單支腳），改選可在該段放兩列以上之縱向配置 ----
+  //   水平段：地面線相鄰兩點同高者（垂直段、斜坡段為分界）；寬度取梁臂＋梁端平台範圍（0～len）內之長度
+  //   寬度 ≥ 最小選用橫桿跨距（最小製式架寬）且段內只有一列主架者計為單支腳；寬度不足者不在此限
+  const minBay=Math.min(...sizes);
+  const flats={};
+  for(const a of ['a','b','c','d']){
+    const pts=groundPts(a),pc=[[-Infinity,pts[0][0],pts[0][1]]];
+    for(let i=0;i+1<pts.length;i++){const [d0,z0]=pts[i],[d1,z1]=pts[i+1];if(d1>d0&&Math.abs(z1-z0)<0.5)pc.push([d0,d1,z0]);}
+    pc.push([pts.at(-1)[0],Infinity,pts.at(-1)[1]]);
+    const mg=[];for(const p of pc){const q=mg.at(-1);if(q&&Math.abs(q[1]-p[0])<0.5&&Math.abs(q[2]-p[2])<0.5)q[1]=p[1];else mg.push([...p]);}
+    // 可立主架之範圍：第一列（距井桶面 START）起至梁端前 EC；段內可用寬度不足最小跨距者不檢查
+    flats[a]=mg.map(([s,e,z])=>({s,e,z,u0:Math.max(START,s),u1:Math.min(len-EC,e)})).filter(f=>f.u1-f.u0>=minBay-0.5)
+      .map(f=>({s:Math.max(0,f.s),e:Math.min(len,f.e),z:f.z,w:f.u1-f.u0}));
+  }
+  const singlesOf=positions=>{const list=[];
+    for(const a of ['a','b','c','d'])for(const f of flats[a]){
+      const ids=positions.map((d,i)=>i).filter(i=>positions[i]>=f.s-0.5&&positions[i]<=f.e+0.5&&Math.abs(groundAt(a,positions[i])-f.z)<0.5);
+      if(ids.length===1)list.push({a,i:ids[0],w:f.w,z:f.z});}
+    return list;};
+  for(const x of along)x.single=singlesOf(x.positions);
+  // 原有候選皆有單支腳時：另搜尋制式跨距之其他組合（第一列距井桶面 START 不變；兩端邊距規則同上；有梁端平台時須含平台跨）
+  if(along.length&&Math.min(...along.map(x=>x.single.length))>0){
+    const best0=Math.min(...along.map(x=>x.single.length)),seen=new Set(along.map(x=>x.gaps.join('/'))),extra=[];let nodes=0;
+    const mkAlong=gaps=>{const positions=[START];for(const gp of gaps)positions.push(positions.at(-1)+gp);
+      const end=len-positions.at(-1),lim=(PWE>0?Math.min(PWE,gaps.at(-1)):gaps.at(-1))/2;
+      if(end<EC-TOLM||end>lim+TOLM||START>gaps[0]/2+TOLM||(PWE>0&&!gaps.includes(PWE)))return null;
+      const bnd=[0,...positions.slice(1).map((v,i)=>(v+positions[i])/2),len];
+      const trib=positions.map((_,i)=>bnd[i+1]-bnd[i]),bTrib=positions.map((_,i)=>Math.max(0,Math.min(beamLen,bnd[i+1])-bnd[i]));
+      return {gaps:gaps.slice(),positions,endMargin:end,nominal:Math.max(...gaps),trib,bTrib,pTrib:trib.map((v,i)=>v-bTrib[i]),ext:true};};
+    const dfs=(gs,pos)=>{if(++nodes>80000||extra.length>=3000)return;
+      if(gs.length&&!seen.has(gs.join('/'))){const x=mkAlong(gs);if(x){x.single=singlesOf(x.positions);if(x.single.length<best0)extra.push(x);}}
+      for(const gp of sizes){if(pos+gp>len-EC+TOLM)continue;gs.push(gp);dfs(gs,pos+gp);gs.pop();}};
+    dfs([],START);
+    // 單支腳最少 → 主跨最大 → 跨數最少；取前 12 組加入候選（其後仍須通過墊條強度、主架載重與高度組立檢核）
+    extra.sort((p,q)=>p.single.length-q.single.length||q.nominal-p.nominal||p.gaps.length-q.gaps.length);
+    along.push(...extra.slice(0,12));
+  }
   if(!along.length)return fail(`第一列主架距井桶面 ${fmt(START0)} mm（含前後 300 mm 內微調）時，梁臂長度放不下符合邊距的制式橫桿跨距，請調整此距離、平台寬度或勾選更多橫桿規格。`);
   if(!across.length)return fail('梁底範圍放不下符合邊距的制式橫桿跨距。');
   // 模板 1 m 條帶連續梁之容許板跨（m）：wL²/10 ≤ Fb·Z；0.5wL/A ≤ Fv；wL⁴/(128EI) ≤ 容許撓度（cm）
@@ -1097,7 +1134,7 @@ function layout(g){
     return fail('目前沒有同時符合模板、墊條強度與單支主架載重的制式配置，請調整墊條材料、方向或載重試驗值。');
   }
   const avg=a=>a.gaps.reduce((s,v)=>s+v,0)/a.gaps.length;
-  grids.sort((a,b)=>b.x.nominal-a.x.nominal||avg(b.x)-avg(a.x)||a.legCount-b.legCount||a.memCount-b.memCount||b.y.nominal-a.y.nominal);
+  grids.sort((a,b)=>a.x.single.length-b.x.single.length||b.x.nominal-a.x.nominal||avg(b.x)-avg(a.x)||a.legCount-b.legCount||a.memCount-b.memCount||b.y.nominal-a.y.nominal);
   // ---- 高度組立：各腳依其地面線（GROUND，原點＝與井桶相交處）；同一腳內下調整座伸出量取同一圓盤相位，使相鄰主架圓盤同高 ----
   const uMin=P.z10,uMax=Math.max(P.z10,P.z11),JMIN=80,JMAX=450;
   // 下底座 J60350（全高 350、圓盤距底 250）：支撐淨高（地面至型鋼底）< 1.25 m，或常規組合無法組立時使用，上接輔助桿
@@ -1164,6 +1201,8 @@ function layout(g){
   }
   if(!sel)return fail('符合材料與載重之候選跨距中，部分腳之支撐高度無法以現有主架與調整座組立（下底座組合需支撐淨高 75～150 cm；請檢查地面高程或支撐桿件清單之選用材料）。');
   const fa=sel.fa,k=fa.positions.length,n=sel.x.positions.length;
+  if(sel.x.ext)warn.push(`地面高程有變化：已將縱向主架間距調整為 ${sel.x.gaps.map(fmt).join('/')}，使同一高程之地面盡量至少有兩列主架（避免單支腳）。`);
+  for(const s of sel.x.single)warn.push(`${s.a} 腳第 ${s.i+1} 列主架是高程 ${fmt(s.z)} 地面（可立主架寬度 ${fmt(s.w)} mm）上唯一的一列（單支腳）；在第一列距井桶面、兩端邊距與強度條件下無法再放一列，請確認或調整地面線。`);
   const pos=fa.positions.map(v=>v-w/2);                                     // 各排橫向座標（梁中心 = 0）
   if(BOT.B>150)warn.push(`最下層墊條（${BOT.name}）寬 ${BOT.B} mm 大於 U 型調整座（170×150），需另設托架。`);
   const lift=+P.z5;
