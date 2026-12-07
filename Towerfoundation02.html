@@ -142,7 +142,53 @@ details.fold>summary:hover{color:var(--ink)}
 .barU{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .bar.bad{border-color:var(--warn)}
 .mtabs{display:none}
+/* ---- 版面整理：參數卡片、說明、配置目標、圖表分組 ---- */
+aside{padding:14px 14px 20px}
+h1{font-size:18px;letter-spacing:.02em}
+.prj{background:var(--field);border-radius:10px;margin-bottom:6px}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0;padding:2px 12px 10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card>h2{display:flex;align-items:center;gap:8px;margin:0 -12px 6px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink);font-weight:700;letter-spacing:.02em}
+.card>h2 .step{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--accent2);color:#fff;font-size:12px;font-weight:700;flex:none}
+.hsub{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--muted);text-align:right}
+.card .row{padding:3px 0}
+.note{color:var(--muted);font-size:12px;line-height:1.55;margin:4px 0 2px 34px}
+.note:empty{display:none}
+details .note,.goal .note{margin-left:0}
+details.sub2{margin:8px 0 0;border-radius:8px;background:var(--field)}
+details.sub2>summary{font-size:13px;font-weight:600}
+details.sub2[open]>summary{margin-bottom:4px}
+details.help{border:none;padding:0;margin:2px 0 4px 34px}
+details.help>summary{font-size:12px;color:var(--accent2);list-style:none}
+details.help>summary::-webkit-details-marker{display:none}
+details.help>summary::before{content:'ⓘ ';}
+details.help .note{margin:4px 0}
+.row.chk input[type=checkbox]{width:18px;height:18px;justify-self:end;accent-color:var(--accent2)}
+.goal{margin:8px 0 2px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--field)}
+.goalT{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.goal .opt{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-radius:6px;cursor:pointer}
+.goal .opt+.opt{border-top:1px dashed var(--line)}
+.goal .opt input{width:17px;height:17px;margin:2px 0 0;flex:none;accent-color:var(--accent2)}
+.goal .opt b{display:block;font-size:13.5px}
+.goal .opt em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);line-height:1.5}
+.goal .opt:has(input:checked) b{color:var(--accent2)}
+.actions .warn{max-height:26vh;overflow:auto}
+.actions{position:sticky;bottom:0;z-index:3;background:var(--panel);border-top:1px solid var(--line);margin:14px -14px 0;padding:10px 14px 12px}
+.actions .btns{margin-top:8px}
+button.primary{border-color:var(--accent2);color:var(--accent2);font-weight:700}
+button.primary:hover{background:var(--accent2);color:#fff}
+.outHd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:22px 0 4px;padding-top:14px;border-top:2px solid var(--line)}
+h2.big{font-size:16px;color:var(--ink);margin:0;flex:1;letter-spacing:.02em}
+.grpT{margin:14px 0 2px;font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.08em}
+details.fold{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:8px 0;padding:0 10px}
+details.fold>summary{margin:0;padding:9px 0;color:var(--ink);font-weight:700}
+details.fold[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
+details.fold>.svgbox{margin-bottom:10px}
+.tblbox{padding-bottom:10px}
+.qsForm{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
 @media (max-width:860px){
+  aside{padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
+  aside{overflow:visible}          /* 手機由頁面捲動，操作列才能固定於底部 */
+  .actions{bottom:calc(56px + env(safe-area-inset-bottom));margin:14px -12px 0;padding:10px 12px 12px}
   /* 手機：底部分頁切換「參數／圖表」與「3D 模型」，不再上下堆疊 */
   .app{display:block;height:auto}
   aside{border-right:none;padding:12px 12px calc(72px + env(safe-area-inset-bottom))}
@@ -178,133 +224,172 @@ details.fold>summary:hover{color:var(--ink)}
     <div class="prjMsg" id="prjMsg" aria-live="polite"></div>
   </div>
 
-  <h2>輸入尺寸</h2>
-  <div class="row"><span class="num">1</span><label for="p1">井桶直徑φ</label><input id="p1" type="number" min="1" step="50"></div>
-  <div class="row"><span class="num">2</span><label for="p2">梁突出井桶長度</label><input id="p2" type="number" min="1" step="25"></div>
-  <div class="row"><span class="num">3</span><label for="p3">梁內緣深</label><input id="p3" type="number" min="1" step="50"></div>
-  <div class="row"><span class="num">4</span><label for="p4">梁外緣深</label><input id="p4" type="number" min="1" step="50"></div>
-  <div class="row"><span class="num">5</span><label for="p5">梁寬</label><input id="p5" type="number" min="1" step="50"></div>
-  <div class="row"><span class="num">6</span><label for="p6">梁內緣距地面高度</label><input id="p6" type="number" min="0" step="100"></div>
-  <div class="row"><span class="num">7</span><label>梁全長</label><div class="out" id="p7"></div>
-    <div class="formula">自動計算 = ① + ② × 2</div></div>
+  <section class="card">
+    <h2><span class="step">1</span>大梁幾何尺寸<span class="hsub">依範例圖標號，單位 mm</span></h2>
+    <div class="row"><span class="num">1</span><label for="p1">井桶直徑φ</label><input id="p1" type="number" min="1" step="50"></div>
+    <div class="row"><span class="num">2</span><label for="p2">梁突出井桶長度</label><input id="p2" type="number" min="1" step="25"></div>
+    <div class="row"><span class="num">3</span><label for="p3">梁內緣深</label><input id="p3" type="number" min="1" step="50"></div>
+    <div class="row"><span class="num">4</span><label for="p4">梁外緣深</label><input id="p4" type="number" min="1" step="50"></div>
+    <div class="row"><span class="num">5</span><label for="p5">梁寬</label><input id="p5" type="number" min="1" step="50"></div>
+    <div class="row"><span class="num">6</span><label for="p6">梁內緣距地面高度</label><input id="p6" type="number" min="0" step="100"></div>
+    <div class="row"><span class="num">7</span><label>梁全長</label><div class="out" id="p7"></div>
+      <div class="formula">自動計算 = ① + ② × 2</div></div>
+    <details class="sub2">
+      <summary>其他尺寸（圖面未標號，依範例圖預設）</summary>
+      <div class="row"><label for="q1">塔腳墩座 底長</label><input id="q1" type="number" min="0" step="50"></div>
+      <div class="row"><label for="q2">塔腳墩座 頂長</label><input id="q2" type="number" min="0" step="50"></div>
+      <div class="row"><label for="q3">塔腳墩座 寬</label><input id="q3" type="number" min="0" step="50"></div>
+      <div class="row"><label for="q4">塔腳墩座 高</label><input id="q4" type="number" min="0" step="50"></div>
+      <div class="row"><label for="q5">墩座外緣距梁端</label><input id="q5" type="number" min="0" step="10"></div>
+      <div class="row"><label for="q6">顯示地下井桶深度</label><input id="q6" type="number" min="0" step="500"></div>
+    </details>
+  </section>
 
-  <details>
-    <summary>其他尺寸（圖面未標號，依範例圖預設）</summary>
-    <div class="row"><label for="q1">塔腳墩座 底長</label><input id="q1" type="number" min="0" step="50"></div>
-    <div class="row"><label for="q2">塔腳墩座 頂長</label><input id="q2" type="number" min="0" step="50"></div>
-    <div class="row"><label for="q3">塔腳墩座 寬</label><input id="q3" type="number" min="0" step="50"></div>
-    <div class="row"><label for="q4">塔腳墩座 高</label><input id="q4" type="number" min="0" step="50"></div>
-    <div class="row"><label for="q5">墩座外緣距梁端</label><input id="q5" type="number" min="0" step="10"></div>
-    <div class="row"><label for="q6">顯示地下井桶深度</label><input id="q6" type="number" min="0" step="500"></div>
-  </details>
-  <h2>模板材料</h2>
-  <div class="row"><span class="num sq">模</span><label for="f1">模板厚度</label><input id="f1" type="number" min="1" step="1" list="plyList"></div>
-  <datalist id="plyList"><option value="12"><option value="15"><option value="18"><option value="21"></datalist>
-  <datalist id="timList"><option value="45"><option value="60"><option value="90"><option value="100"><option value="120"><option value="150"></datalist>
-  <div class="barsHd"><span class="num sq">墊</span><span>模板下墊條（由上而下）</span></div>
-  <div class="barsNote">第 1 層緊貼模板，最下層置於上調整座；相鄰兩層需一橫一縱。橫向＝垂直梁軸，縱向＝沿梁軸。</div>
-  <div id="bars"></div>
-  <div class="btns" style="margin-top:6px"><button id="barAdd" type="button">＋ 新增墊條層</button><button id="barDef" type="button">恢復預設</button></div>
-  <div class="formula" id="hinfo" style="margin:4px 0 4px 0;color:var(--muted);font-size:12px"></div>
-  <details>
-    <summary>模板配置參數</summary>
-    <div class="row"><label for="woodB">模板樹種</label><select id="woodB"></select></div>
-    <div class="row"><label for="z17">模板容許彎應力 Fb <span class="unit">kgf/cm²</span></label><input id="z17" type="number" min="1" step="0.5"></div>
-    <div class="row"><label for="z18">模板容許剪應力 Fv <span class="unit">kgf/cm²</span></label><input id="z18" type="number" min="0.1" step="0.1"></div>
-    <div class="row"><label for="z19">模板彈性係數 E <span class="unit">kgf/cm²</span></label><input id="z19" type="number" min="1000" step="1000"></div>
-    <div class="row"><label for="woodT">角材樹種</label><select id="woodT"></select></div>
-    <div class="formula" style="color:var(--muted);font-size:12px">角材間距、型鋼支數與長度依強度自動配置（含所設定之作業平台）</div>
-  </details>
+  <section class="card">
+    <h2><span class="step">2</span>載重條件</h2>
+    <div class="row"><span class="num sq">D</span><label for="z3">混凝土單位重 (D/L) <span class="unit">tf/m³</span></label><input id="z3" type="number" min="0" step="0.05"></div>
+    <div class="row"><span class="num sq">I</span><label for="z4">澆注衝擊載重 <span class="unit">tf/m²</span></label><input id="z4" type="number" min="0" step="0.05"></div>
+    <div class="row"><span class="num sq">L</span><label for="z8">人員機具模板重 (L/L) <span class="unit">tf/m²</span></label><input id="z8" type="number" min="0" step="0.05"></div>
+    <div class="row"><span class="num sq">台</span><label for="z20">平台面載重 <span class="unit">tf/m²</span></label><input id="z20" type="number" min="0" step="0.05"></div>
+  </section>
 
-  <h2>支撐架（圓盤式 Φ60.2，構件依 DTL.dxf）</h2>
-  <div class="row"><span class="num sq">試</span><label for="z1">載重試驗值 <span class="unit">tf／1座4支腳</span></label><input id="z1" type="number" min="0.1" step="0.01"></div>
-  <div class="row"><span class="num sq">安</span><label for="z2">安全係數</label><input id="z2" type="number" min="1" step="0.1"></div>
-  <div class="row"><span class="num sq">層</span><label for="z5">橫桿層距</label><select id="z5"><option value="1000">1000</option><option value="1500">1500</option></select></div>
-  <div class="row"><span class="num sq">斜</span><label for="z9">斜桿配置（每座 4 支腳）</label><select id="z9"><option value="3">依 ACT 程式（第 1、3、5…跨＋末跨，每排皆拉）</option><option value="2">依範例圖（sucoot）</option><option value="1">跳座拉</option><option value="0">每座拉</option></select></div>
-  <div class="formula" id="pinfo" style="margin:-2px 0 4px 34px;color:var(--muted);font-size:12px"></div>
-  <div class="row"><span class="num sq">D</span><label for="z3">混凝土單位重 (D/L) <span class="unit">tf/m³</span></label><input id="z3" type="number" min="0" step="0.05"></div>
-  <div class="row"><span class="num sq">I</span><label for="z4">澆注衝擊載重 <span class="unit">tf/m²</span></label><input id="z4" type="number" min="0" step="0.05"></div>
-  <div class="row"><span class="num sq">L</span><label for="z8">人員機具模板重 (L/L) <span class="unit">tf/m²</span></label><input id="z8" type="number" min="0" step="0.05"></div>
-  <div class="row"><span class="num sq">台</span><label for="z21">大梁兩側作業平台</label><select id="z21"><option value="1">設置</option><option value="0">不設置</option></select></div>
-  <div class="row"><span class="num sq">台</span><label for="z23">梁端作業平台</label><select id="z23"><option value="1">設置</option><option value="0">不設置</option></select></div>
-  <div class="row"><span class="num sq">台</span><label for="z22">平台延伸寬度</label><select id="z22"><option value="600">600</option><option value="900">900</option><option value="1200">1200</option><option value="1500">1500</option><option value="1800">1800</option><option value="2400">2400</option></select></div>
-  <div class="formula" style="margin:-2px 0 4px 34px;color:var(--muted);font-size:12px">延伸寬度採制式橫桿跨距（mm），兩側與梁端共用</div>
-  <div class="row"><span class="num sq">台</span><label for="z20">平台面載重 <span class="unit">tf/m²</span></label><input id="z20" type="number" min="0" step="0.05"></div>
-  <div class="row"><span class="num sq">限</span><label for="z31">限制支撐架配置於大梁投影面積內</label><input id="z31" type="checkbox" style="width:18px;height:18px;justify-self:start"></div>
-  <div class="formula" style="margin:-2px 0 4px 34px;color:var(--muted);font-size:12px">勾選：依目前方式於大梁投影範圍內組合跨距配置。兩者皆取符合容許載重下支撐腳數最少之配置。未勾選：另加入外側主架可超出大梁投影（梁端、兩側）之跨距組合，超出量 ≤「可超出大梁投影最大距離」且 ≤ 半跨，與投影內之配置一併比較，腳數相同時不超出者優先</div>
-  <details>
-    <summary>支撐架設計參數</summary>
-    <div class="row"><label for="z25">第一列主架距井桶面 <span class="unit">mm</span></label><input id="z25" type="number" min="100" step="50"></div>
-    <div class="row"><label for="z6">下調整座伸出量</label><input id="z6" type="number" min="50" max="500" step="10"></div>
-    <div class="row"><label for="z10">上調整座最低伸出量</label><input id="z10" type="number" min="0" step="10"></div>
-    <div class="row"><label for="z11">上調整座最高伸出量</label><input id="z11" type="number" min="0" step="10"></div>
-    <div class="row"><label for="z26">上調整座 U 型鈑開口寬 <span class="unit">mm</span></label><input id="z26" type="number" min="50" step="5"></div>
-    <div class="row"><label for="z27">上調整座 U 型鈑長度 <span class="unit">mm</span></label><input id="z27" type="number" min="50" step="5"></div>
-    <div class="row"><label for="z29">並排型鋼間隙 <span class="unit">mm</span></label><input id="z29" type="number" min="0" step="1"></div>
-    <div class="row"><label for="z30">型鋼梁端最大伸出（型鋼清單整支配置） <span class="unit">mm</span></label><input id="z30" type="number" min="0" step="50"></div>
-    <div class="row"><label for="z32">可超出大梁投影最大距離（未限制於投影內時） <span class="unit">mm</span></label><input id="z32" type="number" min="0" step="50"></div>
-    <div class="formula" style="color:var(--muted);font-size:12px">最下層縱向型鋼以整支長度配置（不裁切；型鋼清單有該尺寸用清單長度，否則用業界常規長度 1～12 m）：2×翼寬＋間隙 ≤ 開口寬時兩支並排交錯搭接（重疊段涵蓋 U 座），否則同線對接；各排接頭位置一致</div>
-    <div class="row"><label for="z7">型鋼容許彎應力 <span class="unit">t/cm²</span></label><input id="z7" type="number" min="0.1" step="0.1"></div>
-    <div class="row"><label for="z15">型鋼容許剪應力 <span class="unit">t/cm²</span></label><input id="z15" type="number" min="0.1" step="0.01"></div>
-    <div class="row"><label for="z12">角材容許彎應力 <span class="unit">kgf/cm²</span></label><input id="z12" type="number" min="1" step="5"></div>
-    <div class="row"><label for="z13">角材容許剪應力 <span class="unit">kgf/cm²</span></label><input id="z13" type="number" min="0.1" step="0.5"></div>
-    <div class="row"><label for="z14">角材彈性模數 <span class="unit">kgf/cm²</span></label><input id="z14" type="number" min="1000" step="5000"></div>
-    <div class="row"><label for="z16">角材撓度限制 L／</label><input id="z16" type="number" min="1" step="10"></div>
-    <div class="row"><label for="z24">模板、型鋼容許撓度 <span class="unit">cm</span></label><input id="z24" type="number" min="0.01" step="0.05"></div>
-    <div class="formula" style="color:var(--muted);font-size:12px">檢核依計算書：M=wL²/10、fv=0.5W/A、δ=wL⁴/128EI（連續梁）</div>
-  </details>
-  <details id="matBox">
-    <summary>支撐桿件清單（可用材料）<span id="matCnt"></span></summary>
-    <div class="gnote" style="margin:6px 0">勾選現場可使用之桿件，系統僅以勾選材料自動配置；取消勾選即不使用該桿件。</div>
-    <div id="matList"></div>
-    <div class="btns" style="margin-top:6px"><button id="matAll">全選</button></div>
-  </details>
-  <details id="stkBox">
-    <summary>型鋼清單（最下層縱向型鋼長度）<span id="stkCnt"></span></summary>
-    <div class="gnote" style="margin:6px 0">最下層縱向型鋼若在清單中有相同尺寸，只用勾選的長度整支配置（不裁切），6 m 以下優先，6 m 以下配不出來才用較長的型鋼；接頭不限於 U 座，落於跨中時兩側型鋼端以懸臂檢核，梁端可伸出模板外（上限見「支撐架設計參數」）。清單沒有該尺寸時，改用業界常規長度（1.0、1.5、2.0、3.0、4.0、4.5、5.0、6.0、8.0、9.0、10、11、12 m）同樣整支配置。</div>
-    <div id="stkList"></div>
-    <div class="btns" style="margin-top:6px"><button id="stkAll" type="button">全選</button><button id="stk6" type="button">只用 6 m 以下</button></div>
-  </details>
+  <section class="card">
+    <h2><span class="step">3</span>作業平台</h2>
+    <div class="row"><span class="num sq">側</span><label for="z21">大梁兩側作業平台</label><select id="z21"><option value="1">設置</option><option value="0">不設置</option></select></div>
+    <div class="row"><span class="num sq">端</span><label for="z23">梁端作業平台</label><select id="z23"><option value="1">設置</option><option value="0">不設置</option></select></div>
+    <div class="row"><span class="num sq">寬</span><label for="z22">平台延伸寬度 <span class="unit">mm</span></label><select id="z22"><option value="600">600</option><option value="900">900</option><option value="1200">1200</option><option value="1500">1500</option><option value="1800">1800</option><option value="2400">2400</option></select></div>
+    <div class="note">延伸寬度採制式橫桿跨距，兩側與梁端共用；平台面載重見「載重條件」。</div>
+  </section>
 
-  <div class="warn" id="warn"></div>
-  <div class="btns"><button id="recalc" style="border-color:var(--accent2);color:var(--accent2);font-weight:700">重新計算並配置支撐</button><button id="reset">重設為範例圖尺寸</button></div>
-  <div class="sub" id="lastRun" style="margin-top:6px"></div>
+  <section class="card">
+    <h2><span class="step">4</span>模板與墊條</h2>
+    <div class="row"><span class="num sq">模</span><label for="f1">模板厚度 <span class="unit">mm</span></label><input id="f1" type="number" min="1" step="1" list="plyList"></div>
+    <datalist id="plyList"><option value="12"><option value="15"><option value="18"><option value="21"></datalist>
+    <datalist id="timList"><option value="45"><option value="60"><option value="90"><option value="100"><option value="120"><option value="150"></datalist>
+    <div class="barsHd"><span class="num sq">墊</span><span>模板下墊條（由上而下）</span></div>
+    <div class="barsNote">第 1 層緊貼模板，最下層置於上調整座；相鄰兩層需一橫一縱。橫向＝垂直梁軸，縱向＝沿梁軸。</div>
+    <div id="bars"></div>
+    <div class="btns" style="margin-top:6px"><button id="barAdd" type="button">＋ 新增墊條層</button><button id="barDef" type="button">恢復預設</button></div>
+    <div class="note" id="hinfo"></div>
+    <details class="sub2">
+      <summary>模板、角材樹種與容許應力</summary>
+      <div class="row"><label for="woodB">模板樹種</label><select id="woodB"></select></div>
+      <div class="row"><label for="z17">模板容許彎應力 Fb <span class="unit">kgf/cm²</span></label><input id="z17" type="number" min="1" step="0.5"></div>
+      <div class="row"><label for="z18">模板容許剪應力 Fv <span class="unit">kgf/cm²</span></label><input id="z18" type="number" min="0.1" step="0.1"></div>
+      <div class="row"><label for="z19">模板彈性係數 E <span class="unit">kgf/cm²</span></label><input id="z19" type="number" min="1000" step="1000"></div>
+      <div class="row"><label for="woodT">角材樹種</label><select id="woodT"></select></div>
+      <div class="row"><label for="z12">角材容許彎應力 <span class="unit">kgf/cm²</span></label><input id="z12" type="number" min="1" step="5"></div>
+      <div class="row"><label for="z13">角材容許剪應力 <span class="unit">kgf/cm²</span></label><input id="z13" type="number" min="0.1" step="0.5"></div>
+      <div class="row"><label for="z14">角材彈性模數 <span class="unit">kgf/cm²</span></label><input id="z14" type="number" min="1000" step="5000"></div>
+      <div class="row"><label for="z16">角材撓度限制 L／</label><input id="z16" type="number" min="1" step="10"></div>
+      <div class="row"><label for="z7">型鋼容許彎應力 <span class="unit">t/cm²</span></label><input id="z7" type="number" min="0.1" step="0.1"></div>
+      <div class="row"><label for="z15">型鋼容許剪應力 <span class="unit">t/cm²</span></label><input id="z15" type="number" min="0.1" step="0.01"></div>
+      <div class="row"><label for="z24">模板、型鋼容許撓度 <span class="unit">cm</span></label><input id="z24" type="number" min="0.01" step="0.05"></div>
+      <div class="note">檢核依計算書：M=wL²/10、fv=0.5W/A、δ=wL⁴/128EI（連續梁）。角材間距、型鋼支數與長度依強度自動配置（含所設定之作業平台）。</div>
+    </details>
+  </section>
 
-  <div class="btns" style="margin-top:14px"><button id="foldAll" type="button">全部收合</button><button id="unfoldAll" type="button">全部展開</button></div>
+  <section class="card">
+    <h2><span class="step">5</span>支撐架<span class="hsub">圓盤式 Φ60.2，構件依 DTL.dxf</span></h2>
+    <div class="row"><span class="num sq">試</span><label for="z1">載重試驗值 <span class="unit">tf／1座4支腳</span></label><input id="z1" type="number" min="0.1" step="0.01"></div>
+    <div class="row"><span class="num sq">安</span><label for="z2">安全係數</label><input id="z2" type="number" min="1" step="0.1"></div>
+    <div class="row"><span class="num sq">層</span><label for="z5">橫桿層距 <span class="unit">mm</span></label><select id="z5"><option value="1000">1000</option><option value="1500">1500</option></select></div>
+    <div class="row"><span class="num sq">斜</span><label for="z9">斜桿配置（每座 4 支腳）</label><select id="z9"><option value="3">依 ACT 程式（第 1、3、5…跨＋末跨，每排皆拉）</option><option value="2">依範例圖（sucoot）</option><option value="1">跳座拉</option><option value="0">每座拉</option></select></div>
+    <div class="note" id="pinfo"></div>
+    <details class="sub2">
+      <summary>支撐架細部參數（調整座、U 型座、型鋼）</summary>
+      <div class="row"><label for="z25">第一列主架距井桶面 <span class="unit">mm</span></label><input id="z25" type="number" min="100" step="50"></div>
+      <div class="row"><label for="z6">下調整座伸出量 <span class="unit">mm</span></label><input id="z6" type="number" min="50" max="500" step="10"></div>
+      <div class="row"><label for="z10">上調整座最低伸出量 <span class="unit">mm</span></label><input id="z10" type="number" min="0" step="10"></div>
+      <div class="row"><label for="z11">上調整座最高伸出量 <span class="unit">mm</span></label><input id="z11" type="number" min="0" step="10"></div>
+      <div class="row"><label for="z26">上調整座 U 型鈑開口寬 <span class="unit">mm</span></label><input id="z26" type="number" min="50" step="5"></div>
+      <div class="row"><label for="z27">上調整座 U 型鈑長度 <span class="unit">mm</span></label><input id="z27" type="number" min="50" step="5"></div>
+      <div class="row"><label for="z29">並排型鋼間隙 <span class="unit">mm</span></label><input id="z29" type="number" min="0" step="1"></div>
+      <div class="row"><label for="z30">型鋼梁端最大伸出 <span class="unit">mm</span></label><input id="z30" type="number" min="0" step="50"></div>
+      <div class="note">最下層縱向型鋼以整支長度配置（不裁切；型鋼清單有該尺寸用清單長度，否則用業界常規長度 1～12 m）：2×翼寬＋間隙 ≤ 開口寬時兩支並排交錯搭接（重疊段涵蓋 U 座），否則同線對接；各排接頭位置一致。</div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">6</span>配置規則</h2>
+    <div class="row chk"><span class="num sq">限</span><label for="z31">限制支撐架配置於大梁投影面積內</label><input id="z31" type="checkbox"></div>
+    <div class="row"><span class="num sq">超</span><label for="z32">可超出大梁投影最大距離 <span class="unit">mm（未限制時）</span></label><input id="z32" type="number" min="0" step="50"></div>
+    <details class="help"><summary>說明</summary><div class="note">勾選：依目前方式於大梁投影範圍內組合跨距配置，支撐架不超出梁端投影線；設梁端作業平台時，平台以最下層縱向型鋼懸臂支承（以型鋼容許懸伸長度為準，不需平台寬橫桿）。兩者皆取符合容許載重下支撐腳數最少之配置。未勾選：另加入外側主架可超出大梁投影（梁端、兩側）之跨距組合，超出量 ≤「可超出大梁投影最大距離」且 ≤ 半跨，與投影內之配置一併比較，腳數相同時不超出者優先。</div></details>
+    <div class="goal">
+      <div class="goalT">配置目標（二擇一）</div>
+      <label class="opt" for="z33"><input id="z33" type="checkbox"><span><b>支撐腳數最佳化</b><em>以最少支撐腳數為目標，角材依支撐架間距取所需之最小容許間距（加密）</em></span></label>
+      <label class="opt" for="z34"><input id="z34" type="checkbox"><span><b>角材間距最佳化</b><em>墊條間距由上而下：第 1 層取模板容許板跨，下層間距配合上層最大容許跨距，最下層（支撐架排／列距）不小於最小制式橫桿跨距</em></span></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">7</span>材料清單</h2>
+    <details id="matBox" class="sub2">
+      <summary>支撐桿件清單（可用材料）<span id="matCnt"></span></summary>
+      <div class="gnote" style="margin:6px 0">勾選現場可使用之桿件，系統僅以勾選材料自動配置；取消勾選即不使用該桿件。</div>
+      <div id="matList"></div>
+      <div class="btns" style="margin-top:6px"><button id="matAll">全選</button></div>
+    </details>
+    <details id="stkBox" class="sub2">
+      <summary>型鋼清單（最下層縱向型鋼長度）<span id="stkCnt"></span></summary>
+      <div class="gnote" style="margin:6px 0">最下層縱向型鋼若在清單中有相同尺寸，只用勾選的長度整支配置（不裁切），6 m 以下優先，6 m 以下配不出來才用較長的型鋼；接頭不限於 U 座，落於跨中時兩側型鋼端以懸臂檢核，梁端可伸出模板外（上限見「支撐架細部參數」）。清單沒有該尺寸時，改用業界常規長度（1.0、1.5、2.0、3.0、4.0、4.5、5.0、6.0、8.0、9.0、10、11、12 m）同樣整支配置。</div>
+      <div id="stkList"></div>
+      <div class="btns" style="margin-top:6px"><button id="stkAll" type="button">全選</button><button id="stk6" type="button">只用 6 m 以下</button></div>
+    </details>
+  </section>
+
+  <div class="actions">
+    <div class="warn" id="warn"></div>
+    <div class="btns"><button id="recalc" class="primary">重新計算並配置支撐</button><button id="reset">重設為範例圖尺寸</button></div>
+    <div class="sub" id="lastRun" style="margin:6px 0 0"></div>
+  </div>
+
+  <div class="outHd">
+    <h2 class="big">計算結果與圖表</h2>
+    <div class="btns" style="margin:0"><button id="foldAll" type="button">全部收合</button><button id="unfoldAll" type="button">全部展開</button></div>
+  </div>
+
+  <div class="grpT">圖面</div>
   <details class="fold" data-k="plan" open><summary>平面圖</summary>
   <div class="svgbox"><svg id="plan"></svg></div></details>
   <details class="fold" data-k="sectAC" open><summary>剖面圖 a–c 腳</summary>
   <div class="svgbox"><svg id="sectAC"></svg></div></details>
   <details class="fold" data-k="sectBD" open><summary>剖面圖 b–d 腳</summary>
   <div class="svgbox"><svg id="sectBD"></svg></div></details>
-
   <details class="fold" data-k="form" open><summary>梁底模板斷面詳圖</summary>
   <div class="svgbox"><svg id="form"></svg></div></details>
 
+  <div class="grpT">數量與檢核</div>
   <details class="fold" data-k="qty" open><summary>相關數值</summary>
-  <table id="qty"></table></details>
+  <div class="tblbox"><table id="qty"></table></div></details>
   <details class="fold" data-k="qtyF" open><summary>模板材料數量</summary>
-  <table id="qtyF"></table></details>
+  <div class="tblbox"><table id="qtyF"></table></div></details>
   <details class="fold" data-k="qtyS" open><summary>支撐架自動配置</summary>
-  <table id="qtyS"></table></details>
+  <div class="tblbox"><table id="qtyS"></table></div></details>
   <details class="fold" data-k="qtyC" open><summary>支撐架構件數量（4 梁臂合計）</summary>
-  <table id="qtyC"></table>
-  <div class="prjRow"><label for="qsCust">客戶名稱</label><input id="qsCust" type="text" maxlength="60"></div>
-  <div class="prjRow"><label for="qsSales">業務</label><input id="qsSales" type="text" maxlength="30"></div>
-  <div class="prjRow"><label for="qsMaker">製表</label><input id="qsMaker" type="text" maxlength="30"></div>
-  <div class="btns"><button id="qsPdf" type="button">匯出數量表 PDF</button></div>
-  <div class="sub" style="margin-top:4px">依「數量表範例」格式輸出支撐架桿件與型鋼之重量計算（A4 橫式）；工程名稱取專案名稱。</div></details>
+  <div class="tblbox"><table id="qtyC"></table>
+  <div class="qsForm">
+    <div class="prjRow"><label for="qsCust">客戶名稱</label><input id="qsCust" type="text" maxlength="60"></div>
+    <div class="prjRow"><label for="qsSales">業務</label><input id="qsSales" type="text" maxlength="30"></div>
+    <div class="prjRow"><label for="qsMaker">製表</label><input id="qsMaker" type="text" maxlength="30"></div>
+    <div class="btns"><button id="qsPdf" type="button" class="primary">匯出數量表 PDF</button></div>
+    <div class="sub" style="margin-top:4px">依「數量表範例」格式輸出支撐架桿件與型鋼之重量計算（A4 橫式）；工程名稱取專案名稱。</div>
+  </div></div></details>
   <details class="fold" data-k="qtyArm" open><summary>各大梁（腳）桿件、材料數量</summary>
-  <div class="sub" style="margin:0 0 4px">點選表內分段標題（支撐架桿件、主架配置、梁底模板材料、混凝土）可個別收合／展開。</div>
+  <div class="tblbox"><div class="sub" style="margin:0 0 4px">點選表內分段標題（支撐架桿件、主架配置、梁底模板材料、混凝土）可個別收合／展開。</div>
   <div class="armtbl"><table id="qtyArm"></table></div>
-  <div class="btns"><button id="armCsv">匯出 CSV</button></div></details>
+  <div class="btns"><button id="armCsv">匯出 CSV</button></div></div></details>
 
-  <details class="fold" data-k="cad" open><summary>圖面輸出</summary>
-  <div class="btns"><button id="cadSave" style="border-color:var(--accent2);color:var(--accent2);font-weight:700">另存 CAD 檔</button><button id="dxfSave" style="border-color:var(--accent2);color:var(--accent2);font-weight:700">產生 DXF</button><button id="dwgPdf" style="border-color:var(--accent2);color:var(--accent2);font-weight:700">匯出PDF圖檔</button></div>
-  <div class="sub" style="margin-top:6px"><b>另存 CAD 檔</b>：下載 AutoCAD 指令稿（.scr）。於 AutoCAD 2021 輸入 <b>SCRIPT</b> 選取該檔（或將檔案拖曳到 AutoCAD 視窗），即自動開新圖、插入圖塊（立面為動態圖塊，依配置設定規格與伸出量），繪製支撐架平面圖、型鋼平面圖（最下層型鋼分段、接頭與 U 型座位置）與剖面 a–c、b–d；完成後跳出「另存 DWG」對話框，由使用者選擇儲存位置與檔名。</div>
-  <div class="sub" style="margin-top:6px"><b>產生 DXF</b>：不需 AutoCAD，網頁直接下載 .dxf（支撐架平面圖、型鋼平面圖、剖面 a–c、b–d、尺寸標註）。各桿件依規格以單獨圖塊存放（如 V61150、H66090、D61815；下調整座、U 型座依伸出量各一圖塊）。以 AutoCAD 開啟後另存即為 DWG。</div>
-  <div class="sub" style="margin-top:6px"><b>匯出PDF圖檔</b>：不需 AutoCAD，網頁直接下載 .pdf，圖面內容與排列同 DXF（上排平面圖、下排剖面）。A3 橫式、黑白向量圖，自動選用可放入圖紙之整數比例並標於右下角；列印時請選「實際大小」。</div></details>
-  <div class="sub" style="margin-top:6px">僅計大梁底模（不含側模）；設置作業平台時，模板、角材與型鋼延伸至平台外緣。合板以 3'×6'（910×1820）計片數，未含損耗。</div>
+  <div class="grpT">圖面輸出</div>
+  <details class="fold" data-k="cad" open><summary>CAD／DXF／PDF</summary>
+  <div class="tblbox">
+  <div class="btns" style="margin-top:0"><button id="cadSave" class="primary">另存 CAD 檔</button><button id="dxfSave" class="primary">產生 DXF</button><button id="dwgPdf" class="primary">匯出PDF圖檔</button></div>
+  <details class="help"><summary>各輸出方式說明</summary>
+  <div class="note"><b>另存 CAD 檔</b>：下載 AutoCAD 指令稿（.scr）。於 AutoCAD 2021 輸入 <b>SCRIPT</b> 選取該檔（或將檔案拖曳到 AutoCAD 視窗），即自動開新圖、插入圖塊（立面為動態圖塊，依配置設定規格與伸出量），繪製支撐架平面圖、型鋼平面圖（最下層型鋼分段、接頭與 U 型座位置）與剖面 a–c、b–d；完成後跳出「另存 DWG」對話框，由使用者選擇儲存位置與檔名。</div>
+  <div class="note"><b>產生 DXF</b>：不需 AutoCAD，網頁直接下載 .dxf（支撐架平面圖、型鋼平面圖、剖面 a–c、b–d、尺寸標註）。各桿件依規格以單獨圖塊存放（如 V61150、H66090、D61815；下調整座、U 型座依伸出量各一圖塊）。以 AutoCAD 開啟後另存即為 DWG。</div>
+  <div class="note"><b>匯出PDF圖檔</b>：不需 AutoCAD，網頁直接下載 .pdf，圖面內容與排列同 DXF（上排平面圖、下排剖面）。A3 橫式、黑白向量圖，自動選用可放入圖紙之整數比例並標於右下角；列印時請選「實際大小」。</div>
+  </details></div></details>
+  <div class="sub" style="margin-top:10px">僅計大梁底模（不含側模）；設置作業平台時，模板、角材與型鋼延伸至平台外緣。合板以 3'×6'（910×1820）計片數，未含損耗。</div>
 </aside>
 <main>
   <div id="view"></div>
@@ -349,7 +434,7 @@ details.fold>summary:hover{color:var(--ink)}
 const DEF={p1:6000,p2:5725,p3:2300,p4:1900,p5:1700,p6:5000,q1:1600,q2:1000,q3:1000,q4:2000,q5:580,q6:3000,
   f1:15,
   z1:80.84,z2:2.5,z3:2.4,z4:0.2,z8:0.2,z5:1500,z6:200,z7:1.512,z9:3,z10:150,z11:400,
-  z12:75,z13:6,z14:70000,z15:1.008,z16:240,z17:75,z18:6,z19:70000,z20:0.2,z21:1,z22:900,z23:1,z24:0.3,z25:300,z26:170,z27:150,z29:0,z30:500,z31:1,z32:300};
+  z12:75,z13:6,z14:70000,z15:1.008,z16:240,z17:75,z18:6,z19:70000,z20:0.2,z21:1,z22:900,z23:1,z24:0.3,z25:300,z26:170,z27:150,z29:0,z30:500,z31:1,z32:300,z33:1,z34:0};
 const LEGS=4; // 載重試驗值 = 1 座 4 支腳之整體強度
 const KEYS=Object.keys(DEF);
 // 常用 H 型鋼（CNS/JIS 標準斷面）：H×B×tw×tf (mm), 單位重 kg/m
@@ -499,7 +584,10 @@ const curH=()=>HS.find(h=>h.n===HSEL)||HS[0];
 // 輸入欄（數值、下拉）與選取方塊（checked → 1／0）共用之讀寫
 const setIn=k=>{const el=$(k);if(el.type==='checkbox')el.checked=!!+P[k];else el.value=P[k];};
 const getIn=k=>{const el=$(k);return el.type==='checkbox'?(el.checked?1:0):parseFloat(el.value);};
-for(const k of KEYS){const el=$(k);setIn(k);el.addEventListener(el.type==='checkbox'?'change':'input',()=>{const v=getIn(k);if(isFinite(v)&&v>=0){P[k]=v;update();}});}
+for(const k of KEYS){const el=$(k);setIn(k);el.addEventListener(el.type==='checkbox'?'change':'input',()=>{const v=getIn(k);if(isFinite(v)&&v>=0){
+  // 配置目標二擇一：勾選其一即取消另一個；取消時改選另一個
+  if(k==='z33'||k==='z34'){const o=k==='z33'?'z34':'z33';P[o]=v?0:1;setIn(o);}
+  P[k]=v;update();}});}
 // ---------- 墊條層編輯 ----------
 function renderBars(){
   const opt=(v,t,cur)=>`<option value="${v}"${v===cur?' selected':''}>${t}</option>`;
@@ -552,15 +640,15 @@ $('bars').addEventListener('click',e=>{
   else if(a==='up'&&i>0)[BARS[i-1],BARS[i]]=[BARS[i],BARS[i-1]];
   else if(a==='down'&&i<BARS.length-1)[BARS[i+1],BARS[i]]=[BARS[i],BARS[i+1]];
   else return;
-  renderBars();update();
+  renderBars();update();setTimeout(commitCheck,0);
 });
 $('barAdd').onclick=()=>{                           // 新增於最下層，方向與原最下層垂直
   if(BARS.length>=MAXBARS)return;
-  const last=BARS.at(-1);BARS.push({t:'h',s:DEF_H,dir:last&&last.dir==='L'?'T':'L'});renderBars();update();
+  const last=BARS.at(-1);BARS.push({t:'h',s:DEF_H,dir:last&&last.dir==='L'?'T':'L'});renderBars();update();setTimeout(commitCheck,0);
 };
 $('barDef').onclick=()=>{BARS=DEF_BARS();renderBars();update();};
 renderBars();
-$('reset').onclick=()=>{P={...DEF};HSEL=DEF_H;BARS=DEF_BARS();GROUND=flatGround();MAT=DEF_MAT();STK={};renderMat();renderStk();renderBars();for(const k of KEYS)setIn(k);update();fitView();};
+$('reset').onclick=()=>{P={...DEF};HSEL=DEF_H;BARS=DEF_BARS();GROUND=flatGround();MAT=DEF_MAT();STK={};renderMat();renderStk();renderBars();for(const k of KEYS)setIn(k);GOOD=null;update();fitView();};
 
 const CIRC=['','①','②','③','④','⑤','⑥','⑦'];
 const fmt=v=>Math.round(v).toLocaleString('en-US');
@@ -939,7 +1027,11 @@ function layout(g){
   if(!sizes.length)return fail('支撐桿件清單未選用任何橫桿跨距，請至少勾選一種。');
   // 平台跨之橫桿：限制於投影內時必須選用；未限制時改用含平台全寬之跨距組合（不需平台寬橫桿）
   const platLed=!((PWS>0||PWE>0)&&!has('led'+(PWS||PWE)));
-  if(!platLed&&+P.z31)return fail(`作業平台延伸寬度 ${fmt(PWS||PWE)} mm 之橫桿（${LEDN(PWS||PWE)}）未選用，請於支撐桿件清單勾選或改變平台寬度。`);
+  const TDM=!!+P.z34&&!+P.z33;                            // 配置目標：角材間距最佳化（否則支撐腳數最佳化）
+  // 限制於投影內：支撐架不超出梁端投影線；梁端平台以最下層縱向型鋼懸臂支承（以型鋼可容許懸伸長度為準，不需平台寬橫桿）
+  const CANT=!!+P.z31&&PWE>0;
+  if(CANT&&!(botDir==='L'&&!BOT.tim))return fail(`已限制支撐架配置於大梁投影內：梁端作業平台需以最下層縱向型鋼懸臂支承，目前最下層為${BOT.name}（${DIRS[botDir]}）；請將最下層改為縱向型鋼，或取消梁端平台／取消限制。`);
+  if(+P.z31&&PWS>0&&!has('led'+PWS))return fail(`作業平台延伸寬度 ${fmt(PWS||PWE)} mm 之橫桿（${LEDN(PWS||PWE)}）未選用，請於支撐桿件清單勾選或改變平台寬度。`);
   if(![1000,1500,3000].some(L=>has('flat'+L)))return fail('支撐桿件清單未選用任何平主架，無法組立主架。');
   // 縱向：第一列主架距井桶面固定（P.z25，預設 300 mm），短跨在井桶側；有梁端平台時加入平台跨，由小至大排列
   //   制式橫桿皆為 300 mm 倍數，指定距離有時無法同時滿足兩端邊距（例：梁臂 5,725、平台 600、距離 300）；
@@ -962,6 +1054,36 @@ function layout(g){
   let START=START0,along=alongFor(START0);
   for(let dd=25;!along.length&&dd<=300;dd+=25)for(const s of [START0+dd,START0-dd]){
     if(s<EC)continue;const al=alongFor(s);if(al.length){START=s;along=al;break;}}
+  // ---- 限制於投影內且設梁端平台：主架末列 ≤ 梁端（不超出梁端投影線），平台由型鋼懸臂支承 ----
+  //   第一列距井桶面 START0；末列距梁端 ≤ 末跨（可內縮以容納懸臂），懸臂＝平台外緣－末列；懸臂強度於型鋼配置時檢核
+  //   末跨＋懸臂段以簡支外伸梁分配反力（含懸臂彎矩影響），其餘依跨中點分配
+  const cSeg=(a,b)=>[Math.max(0,Math.min(beamLen,b)-Math.max(0,a)),Math.max(0,b-Math.max(beamLen,a))];
+  const cPos=gaps=>{const positions=[START0];for(const gp of gaps)positions.push(positions.at(-1)+gp);
+    const n=positions.length,bnd=[0,...positions.slice(1).map((v,i)=>(v+positions[i])/2),len];
+    const bT=positions.map((_,i)=>cSeg(bnd[i],bnd[i+1])[0]),pT=positions.map((_,i)=>cSeg(bnd[i],bnd[i+1])[1]);
+    const x0=positions[n-2],s=positions[n-1]-x0;
+    const sh=(a,b)=>{if(b<=a+1e-9)return [0,0];const A=a-x0,B=b-x0,rl=(B*B-A*A)/(2*s);return [Math.max(0,b-a-rl),rl];};
+    const pre=cSeg(bnd[n-2],x0),sb=sh(x0,beamLen),sp=sh(Math.max(x0,beamLen),len);
+    bT[n-2]=pre[0]+sb[0];pT[n-2]=pre[1]+sp[0];bT[n-1]=sb[1];pT[n-1]=sp[1];
+    return {positions,bTrib:bT,pTrib:pT,trib:bT.map((v,i)=>v+pT[i])};};
+  const okC=gs=>{const pos=START0+gs.reduce((a,v)=>a+v,0),s=gs.at(-1);return gs.length>=1&&START0<=gs[0]/2+TOLM&&pos<=beamLen+TOLM&&pos>=beamLen-s-TOLM;};
+  const mkC=gaps=>{const a=cPos(gaps);return {gaps:gaps.slice(),...a,endMargin:len-a.positions.at(-1),nominal:Math.max(...gaps),cant:true};};
+  if(CANT){
+    const sz=sizes.slice().sort((a,b)=>a-b),smax=sz.at(-1),raw=[];let cnt=0;
+    const cSc=gs=>{const a=cPos(gs);return Math.max(...a.bTrib.map((b,i)=>b*p+a.pTrib[i]*pp));};
+    const dfs=(gs,pos,i,g)=>{if(cnt>=20000)return;
+      if(gs.length===g){if(okC(gs)){raw.push(gs.slice());cnt++;}return;}
+      const r=g-gs.length;if(pos+r*smax<beamLen-smax-TOLM)return;
+      for(let j=i;j<sz.length;j++){if(pos+r*sz[j]>beamLen+TOLM)break;gs.push(sz[j]);dfs(gs,pos+sz[j],j,g);gs.pop();}};
+    for(let g=1,g0=0;g<=120&&(!g0||g<=g0+12);g++){if(START0+g*sz[0]>beamLen+TOLM)break;cnt=0;dfs([],START0,0,g);if(raw.length&&!g0)g0=g;}
+    const by=new Map();for(const gs of raw){if(!by.has(gs.length))by.set(gs.length,[]);by.get(gs.length).push(gs);}
+    const pick=[];for(const L of by.values()){const sc=new Map(L.map(gs=>[gs,cSc(gs)]));L.sort((a,b)=>sc.get(a)-sc.get(b)||Math.max(...b)-Math.max(...a));pick.push(...L.slice(0,150));}
+    const regs=[];for(const s of sz)for(let k=1;START0+k*s<=beamLen+TOLM;k++){const b=Array(k).fill(s);
+      for(const gs of [b,...sz.filter(t=>t!==s).flatMap(t=>[[t,...b],[...b,t]])])if(okC(gs))regs.push(gs);}
+    const seenC=new Set();along=[];
+    for(const gaps of [...regs,...pick]){const key=gaps.join('/');if(seenC.has(key))continue;seenC.add(key);along.push(mkC(gaps));}
+    START=START0;
+  }
   const startWarn=along.length&&START!==START0?`第一列主架距井桶面 ${fmt(START0)} mm 時，梁臂（${fmt(beamLen)} mm${PWE?`＋梁端平台 ${fmt(PWE)} mm`:''}）兩端邊距無法同時符合，已自動調整為 ${fmt(START)} mm。`:null;
   let across=axisCandidates(w,sizes,false);
   // ---- 地面高程變化：同一高程之水平地面段若只站一列主架（單支腳），改選可在該段放兩列以上之縱向配置 ----
@@ -996,7 +1118,7 @@ function layout(g){
   const needA=along.length?VAR.filter(a=>Math.min(...along.map(x=>x.sc[a]))>0):[];
   if(needA.length){
     const best0=Object.fromEntries(needA.map(a=>[a,Math.min(...along.map(x=>x.sc[a]))])),seen=new Set(along.map(x=>x.gaps.join('/'))),extraA=Object.fromEntries(needA.map(a=>[a,[]]));let nodes=0;
-    const mkAlong=gaps=>{const positions=[START];for(const gp of gaps)positions.push(positions.at(-1)+gp);
+    const mkAlong=gaps=>{if(CANT)return okC(gaps)?{...mkC(gaps),ext:true}:null;const positions=[START];for(const gp of gaps)positions.push(positions.at(-1)+gp);
       const end=len-positions.at(-1),lim=(PWE>0?Math.min(PWE,gaps.at(-1)):gaps.at(-1))/2;
       if(end<EC-TOLM||end>lim+TOLM||START>gaps[0]/2+TOLM||(PWE>0&&!gaps.includes(PWE)))return null;
       const bnd=[0,...positions.slice(1).map((v,i)=>(v+positions[i])/2),len];
@@ -1068,6 +1190,12 @@ function layout(g){
     if(fAl.length||fAc.length){for(const x of fAl)setSingles(x);along=[...fAl,...(okR?alongR:[])];across=[...fAc,...(okC?acrossR:[])];freeUsed=true;}
     else if(!platLed){if(!okR)along=[];if(!okC)across=[];}
   }
+  // 限制於投影內且設兩側平台：另加「梁寬＋兩側平台」全寬內等間距排列之橫向候選（各排皆在投影內，不另加平台排）
+  //   供墊條間距由上而下規則使用（平台排固定 PWS 外推時，平台跨常大於上層墊條容許跨距）
+  if(TDM&&!FREE&&PWS>0){const WA=w+2*PWS,seenU=new Set(across.map(y=>y.gaps.join('/')+'u'));
+    for(const s of sizes){const n=Math.floor((WA-2*EC+TOLM)/s);if(n<1)continue;const m=(WA-n*s)/2;if(m<EC-TOLM||m>s/2+TOLM)continue;
+      const gaps=Array(n).fill(s),key=gaps.join('/')+'u';if(seenU.has(key))continue;seenU.add(key);
+      across.push({gaps,positions:gaps.reduce((a,g)=>(a.push(a.at(-1)+g),a),[m-PWS]),nominal:s,endMargin:m,uni:true});}}
   if(!along.length)return fail(`第一列主架距井桶面 ${fmt(START0)} mm（含前後 300 mm 內微調）時，梁臂長度放不下符合邊距的制式橫桿跨距，請調整此距離、平台寬度或勾選更多橫桿規格。`);
   if(!across.length)return fail('梁底範圍放不下符合邊距的制式橫桿跨距。');
   // 模板 1 m 條帶連續梁之容許板跨（m）：wL²/10 ≤ Fb·Z；0.5wL/A ≤ Fv；wL⁴/(128EI) ≤ 容許撓度（cm）
@@ -1102,21 +1230,30 @@ function layout(g){
   const cantCk=(line,Lcm)=>{const sc=BOT,Mc=sc.fb*sc.Z,Vc=sc.fv*sc.As,EI=sc.e*sc.I,Dc=+P.z24||0.3;
     const M=line*Lcm*Lcm/2,V=line*Lcm,D=line*Lcm**4/(8*EI),rs=[M/Mc,V/Vc,D/Dc],u=Math.max(...rs);
     return {M,Mc,V,Vc,D,Dc,line,L:Lcm,u,crit:['彎矩','剪力','撓度'][rs.indexOf(u)],simple:true,cant:true};};
+  // 梁端懸臂（末列 U 座至平台外緣 c，其中梁下段 a 承受梁下線載重 wb，其外平台段承受平台線載重 wp；kg/cm、cm）
+  //   M=wb·a²/2+wp(c²−a²)/2；V=wb·a+wp(c−a)；δ=[wb·a³(4c−a)/24+wp(c⁴/8−a³(4c−a)/24)]/EI
+  const endCantCk=(wb,wp,a,c)=>{const sc=BOT,Mc=sc.fb*sc.Z,Vc=sc.fv*sc.As,EI=sc.e*sc.I,Dc=+P.z24||0.3;a=Math.min(Math.max(0,a),c);
+    const pa=a**3*(4*c-a)/24,M=wb*a*a/2+wp*(c*c-a*a)/2,V=wb*a+wp*(c-a),D=(wb*pa+wp*(c**4/8-pa))/EI,rs=[M/Mc,V/Vc,D/Dc],u=Math.max(...rs);
+    return {M,Mc,V,Vc,D,Dc,line:wb,L:c,u,crit:['彎矩','剪力','撓度'][rs.indexOf(u)],simple:true,cant:true,endCant:true,a,wp};};
   // 型鋼清單整支配置（不裁切）：各支依清單長度整支使用，接頭位置不限於 U 座。
   //   對接（同一直線）：接頭落於 U 鈑內（每側承壓 ≥ 50）視為支承；落於跨中時兩側型鋼端以懸臂檢核
   //   並排搭接（2×翼寬＋間隙 ≤ 開口寬）：重疊段需完整涵蓋一個 U 座（重疊 ≥ U 鈑長），兩支交錯偏心；隔支不重疊
   //   每支至少有 2 個支承；井桶端貼齊井桶面，梁端可伸出模板外 ≤ z30；取支數最少 → 伸出最小 → 用料最省 → 利用率最低
-  const OHmax=Math.max(0,+P.z30||0),BMIN=50;
-  const spliceStock=(x,line,nRows,lens)=>{
+  const OHmax=Math.max(0,+P.z30||0),BMIN=50;let endCantFail=null;
+  const spliceStock=(x,line,nRows,lens,cl)=>{
     const U=x.positions.map(v=>v*sf),hl=Lu/2,F=Math.max(len*sf,U.at(-1)+hl),o=(BOT.B+gapU)/2,desc=lens.slice().sort((a,b)=>b-a),Lmax=desc[0];
     const sup=(s,e)=>U.filter(u=>s<=u+hl-BMIN+TOLM&&e>=u-hl+BMIN-TOLM);
-    const piece=(s,e,jS,jE)=>{                            // jS／jE：該端為接頭（需懸臂檢核）
+    // 梁端平台型鋼懸臂（限制於投影內）：末列 U 座中心至平台外緣（沿斜長）
+    const cE=len*sf-U.at(-1),eck=x.cant&&cl&&cE>1?endCantCk(cl.wb,cl.wp,(beamLen*sf-U.at(-1))/10,cE/10):null;
+    if(eck&&eck.u>1+TOLM){if(!endCantFail||eck.u<endCantFail.ck.u)endCantFail={c:cE/sf,ck:eck};return null;}
+    const piece=(s,e,jS,jE,last)=>{                       // jS／jE：該端為接頭（需懸臂檢核）；last：最後一支（含梁端懸臂）
       const su=sup(s,Math.min(e,F));if(su.length<2)return null;
       // 依本支型鋼下方支點數：2 個支點＝簡支梁（wL²/8）；3 個以上＝連續梁（wL²/10，取最大跨）；接頭端另以懸臂檢核
       const base=su.length===2?simpleCk(line,(su[1]-su[0])/10):{...barCheck(BOT,line,Math.max(...su.slice(1).map((u,i)=>u-su[i]))/10,ratio),cont:true};
       let cw=null;const tc=c=>{if(!cw||c.u>cw.u)cw=c;};
       if(jS&&su[0]-s>1)tc(cantCk(line,(su[0]-s)/10));
       if(jE&&Math.min(e,F)-su.at(-1)>1)tc(cantCk(line,(Math.min(e,F)-su.at(-1))/10));
+      if(last&&eck)tc(eck);
       const w={...(cw&&cw.u>base.u?cw:base),ns:su.length,base,cw};
       return w.u>1+TOLM?null:w;};
     const res=[];let nodes=0;
@@ -1124,7 +1261,7 @@ function layout(g){
       for(const S of desc){
         if(hi+S>=F-TOLM){                                 // 最後一支：起點取窗口內使伸出最小者
           const s=Math.max(lo,F-S);if(s>hi+TOLM)continue;const e=s+S;if(e-F>OHmax+TOLM)continue;
-          const c=piece(s,e,acc.length>0,false);if(c)res.push([...acc,{s,e,S,c}]);continue;}
+          const c=piece(s,e,acc.length>0,false,true);if(c)res.push([...acc,{s,e,S,c}]);continue;}
         if(acc.length+1>=k)continue;
         const s=hi,e=s+S,c=piece(s,e,acc.length>0,true);if(!c)continue;
         const cur=[...acc,{s,e,S,c}];
@@ -1145,7 +1282,7 @@ function layout(g){
     const mk=(r,j)=>r.map((p,i)=>({a:p.s/sf,b:p.e/sf,off:lapMode&&r.length>1?(i%2?o:-o):0,st:p.S,ck:p.c}));
     let sck=null;for(const r of [A,B])for(const p of r)if(p.c.crit&&(!sck||p.c.u>sck.u))sck=p.c;
     return {rows:[...Array(nRows).keys()].map(j=>mk(j%2?B:A,j)),stag:false,same:true,sck,lens,oh:Math.max(oh(A),oh(B)),free:true,
-      cant:[A,B].some(r=>r.some(p=>p.c.cant))};
+      cant:[A,B].some(r=>r.some(p=>p.c.cant)),cantEnd:eck?{c:cE/sf,ck:eck}:null};
   };
   // 由下而上逐層：最下層置於主架格點；其上各層依下一層之間距為跨距，求容許間距後等分排列
   const stackFor=(x,fa)=>{
@@ -1158,7 +1295,7 @@ function layout(g){
       const line=Math.max(...fa.sLineLoads)*10;
       let ck=barCheck(BOT,line,x.nominal*sf/10,ratio);if(ck.u>1+TOLM)return null;
       let splice=null;
-      if(SPL){let ti=0;for(;ti<TIERS.length&&!(splice=spliceStock(x,line,fa.positions.length,TIERS[ti]));ti++);
+      if(SPL){let ti=0;for(;ti<TIERS.length&&!(splice=spliceStock(x,line,fa.positions.length,TIERS[ti],{wb:Math.max(...fa.lineLoads)*10,wp:Math.max(...fa.pLineLoads)*10}));ti++);
         if(!splice){spliceFail=true;return null;}
         splice={...splice,list:STKM?STKM.s:{std:true},over:ti>0,lap:lapMode,Ls,Lu,Uw,gap:gapU,joints:splice.rows.reduce((s,r)=>s+r.length-1,0)};
         if(splice.sck)ck=splice.sck;}                     // 依各支型鋼支點自行判別簡支／連續（及接頭懸臂）之最不利者
@@ -1182,6 +1319,7 @@ function layout(g){
       for(const [a,b] of sp){const q=qSpan(dir,a,b);if(!(q>0))continue;
         const c=barCheck(sc,q*10,(b-a)*f/10,ratio),v=1000/c.u;if(v<pm){pm=v;gov={crit:c.crit,span:b-a};}}
       if(k===0&&boardSpan*1000<pm){pm=boardSpan*1000;gov={crit:'模板板跨',span:0};}
+      if(TDM&&k>=1&&TD[k-1].span<pm){pm=TD[k-1].span;gov={crit:`第 ${k} 層墊條最大容許跨距`,span:0};}  // 中間層間距配合上一層最大容許跨距
       if(pm<sc.B-TOLM){if(!worstFail||pm>worstFail.pm)worstFail={k,pm,gov};return null;}
       const ep=dir==='T'?evenPos(0,len,pm):evenPos(-PWS,w+PWS,pm);
       if(ep.ns>400||ep.pit<sc.B-TOLM)return null;
@@ -1193,16 +1331,30 @@ function layout(g){
   };
   // 候選組合：先以單支主架容許載重篩選（快速），再依支撐腳數由少而多逐級檢核墊條強度（stackFor）；
   //   每次至少取得 GMIN 組可行配置並完成該腳數級後暫停，高度組立皆不可行時再往下一級繼續
+  // 墊條間距由上而下：第 1 層間距＝模板容許板跨；其下各層間距＝上一層於該間距下之最大容許跨距
+  //   最下層墊條（位於支撐架排／列）間距＝上一層最大容許跨距，但不得小於支撐架最小制式規格（選用之最小橫桿跨距）；
+  //   上一層容許跨距小於最小規格時，最下層取最小規格，上一層再依實際跨距加密
+  //   各層容許跨距依該跨面載重（梁下 p／平台 pp）計算；中間層間距以最大載重（保守）
+  //   僅「角材間距最佳化」時採用；「支撐腳數最佳化」時不限制支撐架間距（角材依支撐架間距加密）
+  const qTop=Math.max(p,PWS>0||PWE>0?pp:0),minLed=Math.min(...sizes);
+  const maxSpan=(sc,dir,pitch,q)=>{const f=dir==='L'?sf:1,line=q*pitch/1000*10;let lo=0,hi=20000;
+    for(let it=0;it<40;it++){const m=(lo+hi)/2;if(barCheck(sc,line,m*f/10,ratio).u<=1)lo=m;else hi=m;}return lo;};
+  const TD=[];{let pitch=boardSpan*1000;for(let k=0;k<NB-1;k++){const s=maxSpan(SECS[k],BARS[k].dir,pitch,qTop);TD.push({pitch,span:s});pitch=s;}}
+  const botGapLim=NB>1?Math.max(TD[NB-2].span,minLed):Infinity;let tdCut=0;
+  const LIMC=new Map(),gapLim=q=>{if(NB<2||!TDM)return Infinity;if(!LIMC.has(q))LIMC.set(q,Math.max(minLed,maxSpan(SECS[NB-2],BARS[NB-2].dir,TD[NB-2].pitch,q)));return LIMC.get(q);};
+  const gapsOk=(pos,dir)=>spanList(pos).every(([a,b])=>b-a<=gapLim(qSpan(dir,a,b))+TOLM);
   const grids=[],pairs=[];
   for(const y of across){
     if(PWS>0&&!y.uni&&(y.positions[0]>PWS/2+TOLM||y.endMargin>PWS/2+TOLM))continue;
     if(botDir==='L'&&!y.uni&&y.positions[0]<BOT.B/2-TOLM)continue;
     const fa=extendAcross(y,w,p,pp);
+    if(botDir==='L'&&!gapsOk(fa.positions,BARS[NB-2]?BARS[NB-2].dir:'T')){tdCut++;continue;}
     fa.pLineLoads=extendAcross(y,w,pp,pp).lineLoads;
     fa.sLineLoads=fa.lineLoads.map((v,i)=>PWE>0?Math.max(v,fa.pLineLoads[i]):v);
     const llM=Math.max(...fa.lineLoads),plM=Math.max(...fa.pLineLoads);
     for(const x of along){
       const legCount=x.positions.length*fa.positions.length;if(legCount>400)continue;
+      if(botDir==='T'&&!gapsOk(x.positions,BARS[NB-2]?BARS[NB-2].dir:'L')){tdCut++;continue;}
       let over=false;for(let i=0;i<x.positions.length&&!over;i++)if(x.bTrib[i]/1000*llM+x.pTrib[i]/1000*plM>Pallow+TOLM){
         for(let j=0;j<fa.lineLoads.length;j++)if(x.bTrib[i]/1000*fa.lineLoads[j]+x.pTrib[i]/1000*fa.pLineLoads[j]>Pallow+TOLM){over=true;break;}}
       if(over)continue;
@@ -1214,8 +1366,10 @@ function layout(g){
   const irr=x=>{if(x.irr!==undefined)return x.irr;const g=x.gaps.slice();
     const cnt=new Map();for(const v of g)cnt.set(v,(cnt.get(v)||0)+1);
     const s=[...cnt].sort((p,q)=>q[1]-p[1]||q[0]-p[0])[0][0];
-    if(PWE>0&&!x.free&&PWE!==s){const i=g.lastIndexOf(PWE);if(i>=0)g.splice(i,1);}
+    if(PWE>0&&!x.free&&!x.cant&&PWE!==s){const i=g.lastIndexOf(PWE);if(i>=0)g.splice(i,1);}
     const oth=g.map((v,i)=>v!==s?i:-1).filter(i=>i>=0);
+    // 梁端型鋼懸臂候選：末列位置受懸臂長度限制，井桶側連續數跨之調整跨視同等間距
+    if(x.cant&&oth.every((v,i)=>v===i))return x.irr=0;
     return x.irr=oth.length>1||(oth.length===1&&oth[0]!==0&&oth[0]!==g.length-1)?1:0;};
   const lvl=q=>irr(q.x)*10000+q.legCount;
   pairs.sort((a,b)=>lvl(a)-lvl(b)||b.x.nominal-a.x.nominal||b.y.nominal-a.y.nominal);
@@ -1230,9 +1384,11 @@ function layout(g){
   moreGrids();
   if(!grids.length){
     if(boardFail)return fail(`僅一層墊條時模板直接跨越墊條，最小跨距 ${fmt(boardFail)} mm 仍大於模板容許板跨 ${fmt(boardSpan*1000)} mm；請新增墊條層或加厚模板。`);
+    if(endCantFail&&CANT)return fail(`已限制支撐架配置於大梁投影內（支撐架不超出梁端）：梁端作業平台 ${fmt(PWE)} mm 以最下層${BOT.name}懸臂支承，末列主架外懸臂最短 ${fmt(endCantFail.c)} mm 時${endCantFail.ck.crit}仍超過容許（${Math.round(endCantFail.ck.u*100)}%）；請加大型鋼、縮小平台寬度或取消限制。`);
     if(spliceFail&&STKM&&!STKM.on.length)return fail(`型鋼清單中 ${stkName(STKM.s)} 之長度均未啟用，請於「型鋼清單」勾選可用長度。`);
     if(spliceFail)return fail(`最下層${BOT.name}無法以${STKM?'型鋼清單已啟用':'業界常規'}之整支長度（${LENS.map(stkLen).join('、')}，不裁切）配置：每支需至少有 2 個 U 座支承、梁端伸出 ≤ ${fmt(OHmax)} mm，跨中接頭兩側懸臂需符合強度${lapMode?`，搭接重疊段需涵蓋 U 座`:''}；請${STKM?'啟用更多長度、':''}加大梁端伸出量或加大型鋼。`);
     if(worstFail)return fail(`墊條第 ${worstFail.k+1} 層（${SECS[worstFail.k].name}）容許間距僅 ${fmt(worstFail.pm)} mm，小於其寬度（控制：${worstFail.gov?worstFail.gov.crit:'—'}）；請加大該層或其下一層之材料，或增加墊條層。`);
+    if(tdCut&&!pairs.length)return fail(`最下層墊條間距需 ≤ ${fmt(botGapLim)} mm（第 ${NB-1} 層${SECS[NB-2].name}於間距 ${fmt(TD[NB-2].pitch)} mm 下之最大容許跨距${TD[NB-2].span<minLed?`，不足最小制式規格 ${fmt(minLed)} 取 ${fmt(minLed)}`:''}），目前沒有符合之支撐架跨距組合；請加大上層墊條或勾選較小之橫桿規格。`);
     return fail('目前沒有同時符合模板、墊條強度與單支主架載重的制式配置，請調整墊條材料、方向或載重試驗值。');
   }
   const avg=a=>a.gaps.reduce((s,v)=>s+v,0)/a.gaps.length;
@@ -1471,6 +1627,7 @@ function shoreQty(g,L){
   const r=[
     ['單支主架容許強度（試驗值 ÷ 安全係數 ÷ 4 支腳）',`${P.z1} ÷ ${P.z2} ÷ ${LEGS} = ${L.Pallow.toFixed(3)} tf`],
     ['梁下面載重（D/L 取最大梁深 + 衝擊 + L/L）',`${L.p.toFixed(3)} tf/m²（不計塔腳墩座重量）`],
+    ['配置目標',+P.z34&&!+P.z33?'角材間距最佳化（墊條間距由上而下，支撐架間距配合上層墊條最大容許跨距）':'支撐腳數最佳化（最少支撐腳數，角材取所需最小容許間距）'],
     ['作業平台',`兩側：${L.PWS?fmt(L.PWS)+' mm':'不設'}；梁端：${L.PWE?fmt(L.PWE)+' mm':'不設'}${L.PWS||L.PWE?`；平台面載重 ${L.pp.toFixed(3)} tf/m²`:''}`],
     ['<b>配置結果</b>',`<b style="color:#16a34a">${L.grids} 組候選中，取支撐腳數最少者（符合容許載重）</b>`],
     ...(()=>{const AA=['a','b','c','d'],ind=AA.filter(a=>L.arms[a].indep),shr=AA.filter(a=>!L.arms[a].indep);
@@ -1631,7 +1788,7 @@ function spliceSum(L,b){
     :sp.lap?`並排交錯搭接（2×${fmt(b.sec.B)}＋${fmt(sp.gap)} ≤ U 鈑開口 ${fmt(sp.Uw)}；搭接 ${fmt(sp.Lu)}，各偏心 ${fmt((b.sec.B+sp.gap)/2)}）`
     :`U 鈑中心對接（2×${fmt(b.sec.B)}＋${fmt(sp.gap)} > U 鈑開口 ${fmt(sp.Uw)}；每端承壓 ${fmt(sp.Lu/2)}）`;
   const pTxt=p=>sp.list?`${stkLen(p[2])}${p[0]<p[2]-1?`（裁切 ${fmt(p[0])}）`:''}`:`${fmt(p[0])} mm`;
-  return {pieces,n,tl,how,src,pTxt,txt:`${src}，${how}${sp.joints?`；接頭 ${sp.joints} 處／梁臂${sp.same?'，各排接頭位置一致':''}`:''}`};
+  return {pieces,n,tl,how,src,pTxt,txt:`${src}，${how}${sp.joints?`；接頭 ${sp.joints} 處／梁臂${sp.same?'，各排接頭位置一致':''}`:''}${sp.cantEnd?`；梁端平台以型鋼懸臂支承（末列主架外懸臂 ${fmt(sp.cantEnd.c)} mm，${sp.cantEnd.ck.crit} ${Math.round(sp.cantEnd.ck.u*100)}%）`:''}`};
 }
 function formQty(g){
   const t=P.f1,L=LAY;
@@ -2088,6 +2245,7 @@ function update(){
   const g=derive();
   $('p7').innerHTML=fmt(g.L)+' <span class="unit">mm</span>';
   LAY=layout(g);
+  if(layOk(LAY)&&!GOOD)GOOD=JSON.stringify(curState()); // 初始（或載入專案後）可產生配置之設定；其後於每次確定變更時更新（commitCheck）
   validate(g);
   if(LAY.warn.length){const w=$('warn');w.innerHTML+=(w.innerHTML?'<br>':'')+[...new Set(LAY.warn)].join('<br>');}
   drawPlan(g);drawSect(g,'sectAC','a','c');drawSect(g,'sectBD','b','d');drawForm(g);quantities(g);formQty(g);shoreQty(g,LAY);armQty(g);build3D(g);
@@ -2109,6 +2267,57 @@ function update(){
   $('lastRun').textContent=LAY&&LAY.ok?`最後配置 ${p2(now.getHours())}:${p2(now.getMinutes())}:${p2(now.getSeconds())}：每梁臂 ${LAY.k} 排 × ${LAY.n} 列；縱向 ${LAY.along.gaps.map(fmt).join('/')}${'abcd'.split('').filter(a=>LAY.arms[a].indep).map(a=>`（${a} 腳獨立 ${LAY.arms[a].k} 排 × ${LAY.arms[a].n} 列：縱向 ${LAY.arms[a].along.gaps.map(fmt).join('/')}、橫向 ${LAY.arms[a].across.gaps.map(fmt).join('/')}）`).join('')}；橫向 ${LAY.across.gaps.map(fmt).join('/')}；墊條 ${LAY.bars.map(b=>b.sec.short+(b.pitch?' @'+fmt(b.pitch):'')).join('／')}；單支最大 ${LAY.Pmax.toFixed(3)} / ${LAY.Pallow.toFixed(3)} tf`:'';
 }
 for(const id of ['tDims','tClip','tGhost','tForm','tShore'])$(id).addEventListener('change',update);
+// ---------- 調整之數據無法產生配置：警告示窗，並自動調整為容許範圍內之配置 ----------
+//   單一數值參數：於原值（可配置）與新值之間搜尋最接近新值之可配置值（依輸入框級距）
+//   單一下拉選單：改選最接近之可配置選項；其他（核選方塊、墊條、材料、地面線、多項同時變更）：回復上一個可配置之設定
+var GOOD=null,FIXING=false;
+function layOk(L){return !!(L&&L.ok!==false&&L.arms);}
+// 確定變更後：可配置 → 記錄為最後可配置設定；不可配置 → 警告並自動調整
+function commitCheck(){if(FIXING)return;if(layOk(LAY))GOOD=JSON.stringify(curState());else autoFix();}
+function feasible(){const L=layout(derive());return layOk(L);}
+function warnBox(html){let m=$('autoFixBox');
+  if(!m){m=document.createElement('div');m.id='autoFixBox';
+    m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:9999';
+    m.innerHTML='<div role="alertdialog" aria-modal="true" style="background:#fff;color:#1d2330;max-width:520px;margin:16px;padding:18px 20px;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14px;line-height:1.6"><div style="font-weight:700;font-size:16px;color:#b45309;margin-bottom:8px">⚠ 無法產生支撐架配置</div><div id="autoFixMsg"></div><div style="text-align:right;margin-top:14px"><button type="button" id="autoFixOk" style="padding:6px 18px">確定</button></div></div>';
+    document.body.appendChild(m);$('autoFixOk').onclick=()=>{m.style.display='none';};}
+  $('autoFixMsg').innerHTML=html;m.style.display='flex';$('autoFixOk').focus();}
+const fixLabel=k=>{const l=document.querySelector(`label[for="${k}"]`);if(!l)return k;const b=l.querySelector('b');if(b)return b.textContent.trim();
+  const c=l.cloneNode(true);for(const u of c.querySelectorAll('.unit'))u.remove();return c.textContent.replace(/\s+/g,' ').trim();};
+const fixVal=(k,v)=>{const el=$(k);if(el&&el.tagName==='SELECT'){const o=[...el.options].find(o=>+o.value===+v);return o?o.textContent:fmt(v);}
+  if(el&&el.type==='checkbox')return v?'勾選':'不勾選';return fmt(v);};
+function autoFix(){
+  if(FIXING||!GOOD||layOk(LAY))return;
+  FIXING=true;
+  try{
+    const reason=[...new Set(LAY.warn||[])].slice(0,2).join('<br>')||'目前之設定無法產生配置。';
+    const good=JSON.parse(GOOD),cur=curState();
+    const keys=KEYS.filter(k=>+cur[k]!==+good[k]);
+    const other=['bars','ground','mat','stk'].some(k=>JSON.stringify(cur[k])!==JSON.stringify(good[k]));
+    let done='';
+    if(keys.length===1&&!other){
+      const k=keys[0],el=$(k),a=+good[k],b=+cur[k];let best=null;
+      if(el&&el.type==='number'){
+        const st=+el.step>0?+el.step:1,snap=v=>Math.round(v/st)*st;let lo=a,hi=b;
+        for(let it=0;it<24&&Math.abs(hi-lo)>st+1e-9;it++){const mid=snap((lo+hi)/2);if(mid===lo||mid===hi)break;P[k]=mid;if(feasible())lo=mid;else hi=mid;}
+        best=lo;
+      }else if(el&&el.tagName==='SELECT'){
+        const opts=[...el.options].map(o=>+o.value).filter(v=>v!==b).sort((x,y)=>Math.abs(x-b)-Math.abs(y-b));
+        for(const v of opts){P[k]=v;if(feasible()){best=v;break;}}
+      }
+      if(best===null)best=a;
+      P[k]=best;setIn(k);
+      done=`已自動調整「${fixLabel(k)}」：${fixVal(k,b)} → <b>${fixVal(k,best)}</b>${best===a?'（回復原值）':'（最接近之可配置值）'}。`;
+    }else{
+      applyState(good);renderMat();renderStk();renderBars();for(const k of KEYS)setIn(k);
+      done=`已回復為上一個可產生配置之設定${keys.length?`（${keys.map(fixLabel).join('、')}）`:''}。`;
+    }
+    update();if(layOk(LAY))GOOD=JSON.stringify(curState());
+    warnBox(`<div style="margin-bottom:8px">所調整之數據無法自動生成配置：</div><div style="color:#b91c1c;margin-bottom:8px">${reason}</div><div>${done}</div>`);
+  }finally{FIXING=false;}
+}
+// 參數區之變更（輸入完成、選單、核選方塊、墊條、材料等）後檢查；檢視切換、專案名稱與檔案選取不在此限
+document.addEventListener('change',e=>{const t=e.target;if(!t||!e.composedPath().some(n=>n.tagName==='ASIDE'))return;  // 清單重繪後 target 已脫離文件，改以事件路徑判斷
+  if(t.type==='file'||/^(prj|qs)/.test(t.id||''))return;setTimeout(commitCheck,0);});
 $('fit').onclick=fitView;
 // ---------- 數量表 PDF（依資料夾內「數量表範例.pdf」格式：A4 橫式，公司表頭、客戶／工程、60.2 圓盤系統支撐架－重量計算）----------
 for(const [id,k] of [['qsCust','cust'],['qsSales','sales'],['qsMaker','maker']]){const el=$(id);el.value=QS[k]||'';
@@ -2807,7 +3016,7 @@ function prjApply(d,name){
   P={...DEF};HSEL=DEF_H;BARS=DEF_BARS();GROUND=flatGround();MAT={};STK={};CAD={...CADDEF};
   applyState(d);PRJ=name||PRJ;
   renderMat();renderStk();renderBars();for(const k of KEYS)setIn(k);$('prjName').value=PRJ;
-  update();fitView();prjTitle();
+  GOOD=null;update();fitView();prjTitle();
 }
 function prjTitle(){document.title=(PRJ?PRJ+' － ':'')+'井桶十字梁模型 02';}
 $('prjName').value=PRJ;prjTitle();
@@ -2927,7 +3136,7 @@ const gApply=arms=>{
   // 讀取表格目前輸入值（避免未離開欄位時尚未寫入），並套用淨高欄
   for(const inp of $('gRows').querySelectorAll('input[data-i]')){const v=parseFloat(inp.value);if(isFinite(v))gDraft[+inp.dataset.i][+inp.dataset.k]=v;}
   gShiftNow();
-  const pts=gDraft.filter(p=>isFinite(p[0])&&isFinite(p[1])&&p[0]>=0).sort((p,q)=>p[0]-q[0]);if(!pts.length||pts[0][0]!==0)pts.unshift([0,0]);for(const a of arms)GROUND[a]=pts.map(p=>[...p]);gClose();update();};
+  const pts=gDraft.filter(p=>isFinite(p[0])&&isFinite(p[1])&&p[0]>=0).sort((p,q)=>p[0]-q[0]);if(!pts.length||pts[0][0]!==0)pts.unshift([0,0]);for(const a of arms)GROUND[a]=pts.map(p=>[...p]);gClose();update();commitCheck();};
 $('gOk').onclick=()=>gApply([gArm]);
 $('gAll').onclick=()=>gApply(['a','b','c','d']);
 $('gCancel').onclick=gClose;$('gX').onclick=gClose;
