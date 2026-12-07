@@ -937,7 +937,9 @@ function layout(g){
   if(Math.min(soffit(0),soffit(len))<=layerDepth)return fail('梁底淨高不足，無法配置模板與墊條。');
   const sizes=LED.filter(L=>has('led'+L)).reverse();
   if(!sizes.length)return fail('支撐桿件清單未選用任何橫桿跨距，請至少勾選一種。');
-  if((PWS>0||PWE>0)&&!has('led'+(PWS||PWE)))return fail(`作業平台延伸寬度 ${fmt(PWS||PWE)} mm 之橫桿（${LEDN(PWS||PWE)}）未選用，請於支撐桿件清單勾選或改變平台寬度。`);
+  // 平台跨之橫桿：限制於投影內時必須選用；未限制時改用含平台全寬之跨距組合（不需平台寬橫桿）
+  const platLed=!((PWS>0||PWE>0)&&!has('led'+(PWS||PWE)));
+  if(!platLed&&+P.z31)return fail(`作業平台延伸寬度 ${fmt(PWS||PWE)} mm 之橫桿（${LEDN(PWS||PWE)}）未選用，請於支撐桿件清單勾選或改變平台寬度。`);
   if(![1000,1500,3000].some(L=>has('flat'+L)))return fail('支撐桿件清單未選用任何平主架，無法組立主架。');
   // 縱向：第一列主架距井桶面固定（P.z25，預設 300 mm），短跨在井桶側；有梁端平台時加入平台跨，由小至大排列
   //   制式橫桿皆為 300 mm 倍數，指定距離有時無法同時滿足兩端邊距（例：梁臂 5,725、平台 600、距離 300）；
@@ -1015,32 +1017,51 @@ function layout(g){
   //   與限制於投影內之組合跨距一併為候選：取符合容許載重下支撐腳數最少者
   const FREE=!+P.z31,OV=Math.max(0,+P.z32||0),alongR=along,acrossR=across,STARTR=START;let freeUsed=false;
   if(FREE){
-    const fAl=[],fAc=[],sz=sizes.slice().sort((a,b)=>a-b),keep=(arr,cap)=>{const nMin=Math.min(...arr.map(g=>g.length));
-      return arr.filter(g=>g.length<=nMin+1).sort((p,q)=>p.length-q.length||Math.max(...q)-Math.max(...p)).slice(0,cap);};
+    // 候選精簡：各跨數（腳數由跨數決定）取單支主架載重最小之前 KEEP 組，另加等跨距者與最大跨最大者
+    //   （其後依腳數由少而多檢核載重、墊條強度與高度組立）
+    const fAl=[],fAc=[],sz=sizes.slice().sort((a,b)=>a-b),smax=sz.at(-1),keep=(arr,score,KEEP)=>{const by=new Map();
+      for(const g of arr){if(!by.has(g.length))by.set(g.length,[]);by.get(g.length).push(g);}
+      const res=[];for(const [,L] of [...by].sort((p,q)=>p[0]-q[0])){const sc=new Map(L.map(g=>[g,score(g)]));
+        L.sort((p,q)=>sc.get(p)-sc.get(q)||Math.max(...q)-Math.max(...p));
+        const big=L.slice().sort((p,q)=>Math.max(...q)-Math.max(...p)||sc.get(p)-sc.get(q));
+        res.push(...new Set([...L.slice(0,KEEP),...L.filter(g=>g.every(v=>v===g[0])),...big.slice(0,3)]));}
+      return res;};
+    const GSPAN=12,GCAP=20000;                             // 自最少跨數起再多試 12 種跨數；每種跨數列舉上限
+    const alPos=gaps=>{const positions=[START0];for(const gp of gaps)positions.push(positions.at(-1)+gp);
+      const bnd=[0,...positions.slice(1).map((v,i)=>(v+positions[i])/2),len];
+      const trib=positions.map((_,i)=>Math.max(0,bnd[i+1]-bnd[i])),bTrib=positions.map((_,i)=>Math.max(0,Math.min(beamLen,bnd[i+1])-bnd[i]));
+      return {positions,trib,bTrib,pTrib:trib.map((v,i)=>Math.max(0,v-bTrib[i]))};};
+    const acPos=gaps=>{const T=gaps.reduce((s,v)=>s+v,0),m=(w+2*PWS-T)/2,positions=[m-PWS];for(const gp of gaps)positions.push(positions.at(-1)+gp);return {positions,m};};
     // 縱向：第一列距井桶面 START0；跨距組合由小至大（短跨在井桶側）；末列超出梁端 ≤ min(可超出距離, 末跨/2)，梁內邊距 ≤ 末跨/2
-    {const raw=[],smax=sz.at(-1);
-     const dfs=(gs,pos,i,g)=>{
-       if(gs.length===g){const s=gs.at(-1),end=len-pos;if(end<=s/2+TOLM&&-end<=Math.min(OV,s/2)+TOLM&&START0<=gs[0]/2+TOLM)raw.push(gs.slice());return;}
+    {const raw=[];let cnt=0;
+     const dfs=(gs,pos,i,g)=>{if(cnt>=GCAP)return;
+       if(gs.length===g){const s=gs.at(-1),end=len-pos;if(end<=s/2+TOLM&&-end<=Math.min(OV,s/2)+TOLM&&START0<=gs[0]/2+TOLM){raw.push(gs.slice());cnt++;}return;}
        const r=g-gs.length;if(pos+r*smax<len-smax/2-TOLM)return;
        for(let j=i;j<sz.length;j++){if(pos+r*sz[j]>len+OV+TOLM)break;gs.push(sz[j]);dfs(gs,pos+sz[j],j,g);gs.pop();}};
-     for(let g=1,g0=0;g<=120&&(!g0||g<=g0+1);g++){dfs([],START0,0,g);if(raw.length&&!g0)g0=g;}
-     for(const gaps of raw.length?keep(raw,80):[]){const positions=[START0];for(const gp of gaps)positions.push(positions.at(-1)+gp);
-       const bnd=[0,...positions.slice(1).map((v,i)=>(v+positions[i])/2),len];
-       const trib=positions.map((_,i)=>Math.max(0,bnd[i+1]-bnd[i])),bTrib=positions.map((_,i)=>Math.max(0,Math.min(beamLen,bnd[i+1])-bnd[i]));
-       fAl.push({gaps,positions,endMargin:len-positions.at(-1),nominal:Math.max(...gaps),trib,bTrib,pTrib:trib.map((v,i)=>Math.max(0,v-bTrib[i])),free:true});}}
+     for(let g=1,g0=0;g<=120&&(!g0||g<=g0+GSPAN);g++){if(START0+g*sz[0]>len+OV+TOLM)break;cnt=0;dfs([],START0,0,g);if(raw.length&&!g0)g0=g;}
+     const aSc=gaps=>{const a=alPos(gaps);return Math.max(...a.bTrib.map((b,i)=>b*p+a.pTrib[i]*pp));};
+     for(const gaps of raw.length?keep(raw,aSc,150):[]){const a=alPos(gaps);
+       fAl.push({gaps,...a,endMargin:len-a.positions.at(-1),nominal:Math.max(...gaps),free:true});}}
     // 橫向：含兩側平台全寬（不另加平台排），各排對稱於梁中心（跨距左右對稱）；外側排超出 ≤ min(可超出距離, 邊跨/2)，邊距 ≤ 邊跨/2
     {const WA=w+2*PWS,raw=[],seen=new Set();
      const add=gaps=>{const T=gaps.reduce((s,v)=>s+v,0),m=(WA-T)/2,g0=gaps[0];if(m>g0/2+TOLM||-m>Math.min(OV,g0/2)+TOLM)return;
        const key=gaps.join('/');if(!seen.has(key)){seen.add(key);raw.push(gaps);}};
      // 跨數 g：前半 floor(g/2) 跨任意排列，奇數時加中跨，後半鏡射
-     const dfs=(half,h,g)=>{if(raw.length>=3000)return;
-       if(half.length===h){const mir=half.slice().reverse();if(g%2)for(const c of sz)add([...half,c,...mir]);else add([...half,...mir]);return;}
-       for(const s of sz)if(2*(half.reduce((a,v)=>a+v,0)+s)<=WA+2*OV+TOLM){half.push(s);dfs(half,h,g);half.pop();}};
-     for(let g=1,g0=0;g<=40&&(!g0||g<=g0+1);g++){if(g*sz[0]>WA+2*OV+TOLM)break;dfs([],g>>1,g);if(raw.length&&!g0)g0=g;}
-     for(const gaps of raw.length?keep(raw,60):[]){const T=gaps.reduce((s,v)=>s+v,0),m=(WA-T)/2,positions=[m-PWS];for(const gp of gaps)positions.push(positions.at(-1)+gp);
+     let cnt=0;const add0=add;
+     const dfs=(half,h,g,sum)=>{if(cnt>=GCAP)return;
+       if(half.length===h){const mir=half.slice().reverse(),n0=raw.length;if(g%2)for(const c of sz)add0([...half,c,...mir]);else add0([...half,...mir]);cnt+=raw.length-n0;return;}
+       const rem=h-half.length-1,mid=g%2?smax:0;
+       for(const s of sz){const t=sum+s;if(2*t+(g%2?sz[0]:0)>WA+2*OV+TOLM)break;if(2*(t+rem*smax)+mid<WA-smax-TOLM)continue;
+         half.push(s);dfs(half,h,g,t);half.pop();}};
+     for(let g=1,g0=0;g<=60&&(!g0||g<=g0+GSPAN);g++){if(g*sz[0]>WA+2*OV+TOLM)break;cnt=0;dfs([],g>>1,g,0);if(raw.length&&!g0)g0=g;}
+     const cSc=gaps=>Math.max(...extendAcross({positions:acPos(gaps).positions,gaps,uni:true},w,p,pp).lineLoads);
+     for(const gaps of raw.length?keep(raw,cSc,80):[]){const {positions,m}=acPos(gaps);
        fAc.push({gaps,positions,nominal:Math.max(...gaps),endMargin:m,uni:true});}}
     // 與限制於投影內之候選一併比較，取符合容許載重下支撐腳數最少者
-    if(fAl.length||fAc.length){for(const x of fAl)setSingles(x);along=[...fAl,...alongR];across=[...fAc,...acrossR];freeUsed=true;}
+    // 平台寬橫桿未選用時，含平台跨之投影內候選不可用（縱向含梁端平台跨、橫向加平台排）
+    const okR=platLed||PWE===0,okC=platLed||PWS===0;
+    if(fAl.length||fAc.length){for(const x of fAl)setSingles(x);along=[...fAl,...(okR?alongR:[])];across=[...fAc,...(okC?acrossR:[])];freeUsed=true;}
+    else if(!platLed){if(!okR)along=[];if(!okC)across=[];}
   }
   if(!along.length)return fail(`第一列主架距井桶面 ${fmt(START0)} mm（含前後 300 mm 內微調）時，梁臂長度放不下符合邊距的制式橫桿跨距，請調整此距離、平台寬度或勾選更多橫桿規格。`);
   if(!across.length)return fail('梁底範圍放不下符合邊距的制式橫桿跨距。');
@@ -1164,24 +1185,34 @@ function layout(g){
     }
     return res;
   };
-  const grids=[];
-  const buildGrids=()=>{
+  // 候選組合：先以單支主架容許載重篩選（快速），再依支撐腳數由少而多逐級檢核墊條強度（stackFor）；
+  //   每次至少取得 GMIN 組可行配置並完成該腳數級後暫停，高度組立皆不可行時再往下一級繼續
+  const grids=[],pairs=[];
   for(const y of across){
     if(PWS>0&&!y.uni&&(y.positions[0]>PWS/2+TOLM||y.endMargin>PWS/2+TOLM))continue;
     if(botDir==='L'&&!y.uni&&y.positions[0]<BOT.B/2-TOLM)continue;
     const fa=extendAcross(y,w,p,pp);
     fa.pLineLoads=extendAcross(y,w,pp,pp).lineLoads;
     fa.sLineLoads=fa.lineLoads.map((v,i)=>PWE>0?Math.max(v,fa.pLineLoads[i]):v);
+    const llM=Math.max(...fa.lineLoads),plM=Math.max(...fa.pLineLoads);
     for(const x of along){
       const legCount=x.positions.length*fa.positions.length;if(legCount>400)continue;
-      const legP=x.positions.map((_,i)=>fa.lineLoads.map((ll,j)=>x.bTrib[i]/1000*ll+x.pTrib[i]/1000*fa.pLineLoads[j]));
-      const Pmax=Math.max(...legP.flat());if(Pmax>Pallow+TOLM)continue;
-      const stack=stackFor(x,fa);if(!stack)continue;
-      const memCount=stack.reduce((s,r,i)=>s+(i<NB-1?r.n:0),0);
-      grids.push({x,y,fa,legCount,stack,memCount,legP,Pmax});
+      let over=false;for(let i=0;i<x.positions.length&&!over;i++)if(x.bTrib[i]/1000*llM+x.pTrib[i]/1000*plM>Pallow+TOLM){
+        for(let j=0;j<fa.lineLoads.length;j++)if(x.bTrib[i]/1000*fa.lineLoads[j]+x.pTrib[i]/1000*fa.pLineLoads[j]>Pallow+TOLM){over=true;break;}}
+      if(over)continue;
+      pairs.push({x,y,fa,legCount});
     }
-  }};
-  buildGrids();
+  }
+  pairs.sort((a,b)=>a.legCount-b.legCount||b.x.nominal-a.x.nominal||b.y.nominal-a.y.nominal);
+  const GMIN=60;let pi=0;
+  const moreGrids=()=>{let add=0;
+    while(pi<pairs.length){const q=pairs[pi];if(add>=GMIN&&q.legCount>pairs[pi-1].legCount)break;pi++;
+      const {x,fa}=q,legP=x.positions.map((_,i)=>fa.lineLoads.map((ll,j)=>x.bTrib[i]/1000*ll+x.pTrib[i]/1000*fa.pLineLoads[j]));
+      const Pmax=Math.max(...legP.flat()),stack=stackFor(x,fa);if(!stack)continue;
+      const memCount=stack.reduce((s,r,i)=>s+(i<NB-1?r.n:0),0);
+      grids.push({...q,stack,memCount,legP,Pmax});add++;}
+    return add;};
+  moreGrids();
   if(!grids.length){
     if(boardFail)return fail(`僅一層墊條時模板直接跨越墊條，最小跨距 ${fmt(boardFail)} mm 仍大於模板容許板跨 ${fmt(boardSpan*1000)} mm；請新增墊條層或加厚模板。`);
     if(spliceFail&&STKM&&!STKM.on.length)return fail(`型鋼清單中 ${stkName(STKM.s)} 之長度均未啟用，請於「型鋼清單」勾選可用長度。`);
@@ -1257,13 +1288,15 @@ function layout(g){
   //   支撐架配置（縱向列距、橫向排距、墊條）完全獨立，不與其他大梁連動。
   //   地面平坦之組：僅原有候選，依支撐腳數最少 → 主跨最大…排序；地面有變化之組：單支腳最少 → 支撐腳數最少 …；皆須能以現有材料組立
   const BCC=new Map(),bc=(x,a)=>{if(!BCC.has(x))BCC.set(x,{});const m=BCC.get(x);if(!(a in m))m[a]=buildCols(x,a);return m[a];};
-  const baseList=grids.filter(gr=>!gr.x.ext).length?grids.filter(gr=>!gr.x.ext):grids;
   const GRP=new Map();for(const a of ARM4){const key=JSON.stringify(groundPts(a));if(!GRP.has(key))GRP.set(key,[]);GRP.get(key).push(a);}
   const armSel={},armCols={};
   for(const G of GRP.values()){
     const vr=G.filter(a=>VAR.includes(a)),bad=x=>vr.reduce((s,a)=>s+x.sc[a],0);
-    const list=vr.length?grids.slice().sort((p,q)=>bad(p.x)-bad(q.x)||gKey(p,q)):baseList;
-    const gr=list.find(q=>G.every(a=>bc(q.x,a)));
+    const pick=()=>{const base=grids.some(gr=>!gr.x.ext)?grids.filter(gr=>!gr.x.ext):grids;
+      const list=vr.length?grids.slice().sort((p,q)=>bad(p.x)-bad(q.x)||gKey(p,q)):base;return list.find(q=>G.every(a=>bc(q.x,a)));};
+    // 無可組立者 → 繼續檢核下一級腳數；地面有變化之組仍有單支腳時，再多檢核 3 級
+    let gr=pick(),tries=0;
+    while(pi<pairs.length&&(!gr||(vr.length&&bad(gr.x)>0&&tries<3))){tries++;if(!moreGrids())break;grids.sort(gKey);gr=pick();}
     if(!gr)return fail(`${G.join('、')} 腳：符合材料與載重之候選跨距中，支撐高度無法以現有主架與調整座組立（下底座組合需支撐淨高 75～150 cm；請檢查地面高程或支撐桿件清單之選用材料）。`);
     for(const a of G){armSel[a]=gr;armCols[a]=bc(gr.x,a);}
   }

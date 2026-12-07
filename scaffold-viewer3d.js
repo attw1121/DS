@@ -54,7 +54,7 @@
     return pairs[Math.floor(h)].map(value => value + lightness - chroma / 2);
   }
 
-  function create(container, {onSelect = () => {}, onError = () => {}} = {}) {
+  function create(container, {onSelect = () => {}, onError = () => {}, label = '桿件 3D 圖面', surfaceSelection = false} = {}) {
     if (!container || typeof container.appendChild !== 'function') throw new Error('找不到 3D 圖面容器。');
     const document = container.ownerDocument;
     const window = document.defaultView;
@@ -65,7 +65,7 @@
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline-offset:-4px;';
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'application');
-    canvas.setAttribute('aria-label', '桿件 3D 圖面。拖曳旋轉、滾輪縮放、右鍵或 Shift 拖曳平移。方向鍵可旋轉，Home 回到全圖。');
+    canvas.setAttribute('aria-label', label + '。拖曳旋轉、滾輪縮放、右鍵或 Shift 拖曳平移。方向鍵可旋轉，Home 回到全圖。');
     const overlay = document.createElement('canvas');
     overlay.className = 'scaffold-webgl-labels';
     overlay.style.cssText = 'position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;';
@@ -86,7 +86,7 @@
       onError(failure);
       const noop = () => false;
       return {available: false, setModel: noop, setColorMode: noop, setVisibleTypes: noop,
-        setView: noop, zoom: noop, fit: noop,
+        setView: noop, zoom: noop, fit: noop, clearSelection: noop,
         snapshot() { throw failure; },
         destroy() { canvas.remove(); overlay.remove(); message.remove(); container.style.position = originalPosition; }};
     }
@@ -128,6 +128,7 @@
       uniform mat4 uMatrix;
       uniform float uColorMode;
       uniform float uSelected;
+      uniform float uPicking;
       varying vec3 vColor;
       void main() {
         vec3 color = mix(aTypeColor, aMemberColor, uColorMode);
@@ -138,6 +139,9 @@
         }
         if (abs(aId - uSelected) < 0.25) color = mix(color, vec3(1.0, 0.80, 0.15), 0.8);
         vColor = color * light;
+        if (uPicking > 0.5) {
+          vColor = vec3(mod(aId, 256.0), mod(floor(aId / 256.0), 256.0), floor(aId / 65536.0)) / 255.0;
+        }
         gl_Position = uMatrix * vec4(aPosition, 1.0);
       }`;
     const fragmentSource = `
@@ -160,6 +164,7 @@
     let meshBuffer;
     let gridBuffer;
     let locations;
+    let pickTarget;
     try {
       const vertex = shader(gl.VERTEX_SHADER, vertexSource);
       const fragment = shader(gl.FRAGMENT_SHADER, fragmentSource);
@@ -172,6 +177,7 @@
       locations.matrix = gl.getUniformLocation(program, 'uMatrix');
       locations.colorMode = gl.getUniformLocation(program, 'uColorMode');
       locations.selected = gl.getUniformLocation(program, 'uSelected');
+      locations.picking = gl.getUniformLocation(program, 'uPicking');
     } catch (failure) {
       canvas.remove(); overlay.remove();
       if (program) gl.deleteProgram(program);
@@ -215,6 +221,13 @@
           vertex(data, end, [0, 0, 0], byType, byMember, id);
           continue;
         }
+        if (member.triangles) {
+          for (const [a, b, c] of member.triangles) {
+            const normal = normalize(cross(subtract(b, a), subtract(c, a)));
+            for (const point of [a, b, c]) vertex(data, local(point), normal, byType, byMember, id);
+          }
+          continue;
+        }
         const direction = normalize(subtract(end, start));
         const u = normalize(cross(direction, Math.hypot(direction[0], direction[1]) > 1e-7 ? [0, 0, 1] : [0, 1, 0]));
         const v = cross(direction, u);
@@ -248,7 +261,7 @@
 
     function buildGrid() {
       const data = [];
-      const floor = model.bounds.min[2] - origin[2];
+      const floor = (model.groundZ ?? model.bounds.min[2]) - origin[2];
       const dimension = Math.max(size[0], size[1], 1);
       const rough = dimension / 12;
       const magnitude = 10 ** Math.floor(Math.log10(rough));
@@ -306,7 +319,7 @@
         context2d.font = '12px sans-serif'; context2d.fillStyle = '#42635b';
         context2d.fillText('大型配置：逐桿線模型（所有桿件均保留）', 14, cssHeight - 15);
       }
-      if (selectedIndex >= 0) {
+      if (selectedIndex >= 0 && !model.members[selectedIndex].triangles) {
         const member = model.members[selectedIndex];
         for (const point of [member.start, member.end]) {
           const screen = project(local(point));
@@ -332,13 +345,14 @@
       gl.uniformMatrix4fv(locations.matrix, false, matrix);
       gl.uniform1f(locations.colorMode, colorMode === 'member' ? 1 : 0);
       gl.uniform1f(locations.selected, selectedIndex < 0 ? -1 : selectedIndex + 1);
+      gl.uniform1f(locations.picking, 0);
       bind(gridBuffer); gl.drawArrays(gl.LINES, 0, gridCount);
       bind(meshBuffer); gl.drawArrays(lineMode ? gl.LINES : gl.TRIANGLES, 0, meshCount);
       drawLabels();
     }
 
     function fitDistance() {
-      distance = radius / Math.sin(0.36) * 1.17 / Math.min(1, cssWidth / cssHeight);
+      distance = (model?.fitRadius ?? radius) / Math.sin(0.36) * 1.17 / Math.min(1, cssWidth / cssHeight);
     }
     function fit() { autoFit = true; target = [0, 0, 0]; fitDistance(); schedule(); }
     function resize() {
@@ -366,11 +380,83 @@
       target = target.map((value, axis) => value - right[axis] * dx * scale + up[axis] * dy * scale);
     }
     function rotate(dx, dy) { yaw -= dx * 0.008; pitch = clamp(pitch + dy * 0.008, -1.5, 1.56); }
+    function clearSelection() {
+      selectedIndex = -1;
+      onSelect(null);
+      schedule();
+    }
+
+    function createPickTarget(size) {
+      const framebuffer = gl.createFramebuffer();
+      const texture = gl.createTexture();
+      const depth = gl.createRenderbuffer();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size, size);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+      const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (complete) return {framebuffer, texture, depth};
+      gl.deleteFramebuffer(framebuffer); gl.deleteTexture(texture); gl.deleteRenderbuffer(depth);
+      return null;
+    }
+
+    function pickSurface(x, y) {
+      const width = 9;
+      const center = (width - 1) / 2;
+      if (pickTarget === undefined) pickTarget = createPickTarget(width);
+      if (!pickTarget) return null;
+      const pixelX = Math.floor(x * canvas.width / cssWidth);
+      const pixelY = canvas.height - 1 - Math.floor(y * canvas.height / cssHeight);
+      const pixels = new Uint8Array(width * width * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pickTarget.framebuffer);
+      // Keep the displayed projection and rasterize only the pixels near the pointer.
+      gl.viewport(center - pixelX, center - pixelY, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.disable(gl.DITHER);
+      gl.uniform1f(locations.picking, 1);
+      bind(meshBuffer);
+      gl.drawArrays(lineMode ? gl.LINES : gl.TRIANGLES, 0, meshCount);
+      gl.readPixels(0, 0, width, width, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      gl.uniform1f(locations.picking, 0);
+      gl.enable(gl.DITHER);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      let bestDistance = Infinity;
+      let index = -1;
+      for (let row = 0; row < width; row++) {
+        for (let col = 0; col < width; col++) {
+          const offset = (row * width + col) * 4;
+          const id = pixels[offset] + 256 * pixels[offset + 1] + 65536 * pixels[offset + 2];
+          const distance = (row - center) ** 2 + (col - center) ** 2;
+          if (id > 0 && id <= model.members.length && distance < bestDistance) {
+            index = id - 1;
+            bestDistance = distance;
+          }
+        }
+      }
+      return index;
+    }
+
     function choose(clientX, clientY) {
-      if (!model) return;
+      if (!model || lost) return;
       render();
       const box = canvas.getBoundingClientRect();
       const x = clientX - box.left, y = clientY - box.top;
+      if (surfaceSelection) {
+        const index = pickSurface(x, y);
+        if (index !== null) {
+          selectedIndex = index;
+          onSelect(model.members[index] ?? null);
+          schedule();
+          return;
+        }
+      }
       let nearest = null;
       for (const {member, index} of members) {
         if (visible && !visible.has(member.code)) continue;
@@ -426,7 +512,7 @@
       const actions = {ArrowLeft: () => rotate(-10, 0), ArrowRight: () => rotate(10, 0),
         ArrowUp: () => rotate(0, -10), ArrowDown: () => rotate(0, 10),
         '+': () => zoom(1.2), '=': () => zoom(1.2), '-': () => zoom(1 / 1.2), Home: fit,
-        Escape: () => { selectedIndex = -1; onSelect(null); }};
+        Escape: clearSelection};
       if (actions[event.key]) { event.preventDefault(); actions[event.key](); schedule(); }
     });
     listen(canvas, 'webglcontextlost', event => {
@@ -466,7 +552,7 @@
         const views = {iso: [-Math.PI / 4, 0.54], top: [-Math.PI / 2, Math.PI / 2 - 0.001], front: [-Math.PI / 2, 0], side: [0, 0]};
         [yaw, pitch] = views[view] || views.iso; fit();
       },
-      zoom, fit,
+      zoom, fit, clearSelection,
       snapshot() {
         if (destroyed || lost) throw new Error('3D 圖面尚無法匯出。');
         render();
@@ -480,6 +566,11 @@
         if (frame) window.cancelAnimationFrame(frame);
         resizeObserver?.disconnect(); listeners.forEach(remove => remove());
         gl.deleteBuffer(meshBuffer); gl.deleteBuffer(gridBuffer); gl.deleteProgram(program);
+        if (pickTarget) {
+          gl.deleteFramebuffer(pickTarget.framebuffer);
+          gl.deleteTexture(pickTarget.texture);
+          gl.deleteRenderbuffer(pickTarget.depth);
+        }
         canvas.remove(); overlay.remove(); container.style.position = originalPosition;
         model = null; members = [];
       }

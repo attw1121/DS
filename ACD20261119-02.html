@@ -299,7 +299,9 @@
 
   const LIMIT = 50000;
   const BRACE_DROP = 0.5;
-  const MAX_UPPER_JACK_EXTENSION = 0.4;
+  const MIN_UPPER_JACK_EXTENSION = 0.08;
+  const MAX_UPPER_JACK_EXTENSION = 0.35;
+  const JACK_TOLERANCE = 1e-7;
   function planRails(base, frontTop, rearTop, frontAux, rearAux) {
     const tolerance = 1e-7;
     const bottom = base + 0.1;
@@ -391,11 +393,11 @@
           }
           const shown = length > 1e-7 ? length : 0.03;
           if (length <= 1e-7) issues.add('部分調整座的推估高度不足，以 30 mm 圖示顯示。');
-          if (code === 'U48601' && length > MAX_UPPER_JACK_EXTENSION + 1e-7) {
-            throw new Error('上調整座的伸出量超過 40 cm。');
+          if (code === 'U48601' && length >= MAX_UPPER_JACK_EXTENSION - JACK_TOLERANCE) {
+            throw new Error('上調整座的伸出量必須小於 35 cm。');
           }
-          if (code === 'U48601' && length < 0.08) {
-            issues.add('部分上調整座的推估伸出量低於 80 mm。');
+          if (code === 'U48601' && length < MIN_UPPER_JACK_EXTENSION - JACK_TOLERANCE) {
+            throw new Error('上調整座的伸出量不得低於 8 cm。');
           }
           if (code === 'J48601' && (length < 0.08 || length > 0.45)) {
             issues.add('部分下調整座的推估伸出量超出 80–450 mm。');
@@ -449,7 +451,7 @@
     return {...root.ScaffoldModel.fromMembers(records, issues), products};
   }
 
-  root.ScaffoldACT = Object.freeze({build, planRails, LIMIT, MAX_UPPER_JACK_EXTENSION});
+  root.ScaffoldACT = Object.freeze({build, planRails, LIMIT, MIN_UPPER_JACK_EXTENSION, MAX_UPPER_JACK_EXTENSION, JACK_TOLERANCE});
 })(typeof window === 'undefined' ? globalThis : window);
   </script>
   <script>
@@ -678,7 +680,11 @@
     var j48601Grid = createGrid(xSpanCount + 3, ySpanCount + 3);
     const baseHeight = input.baseHeight;
     const socketHeight = 0.2;
-    const maxUpperJack = globalThis.ScaffoldACT.MAX_UPPER_JACK_EXTENSION;
+    const {MIN_UPPER_JACK_EXTENSION: minUpperJack, MAX_UPPER_JACK_EXTENSION: maxUpperJack,
+      JACK_TOLERANCE: jackTolerance} = globalThis.ScaffoldACT;
+    const replacement150Grid = createGrid(xSpanCount + 3, ySpanCount + 3);
+    const tallerBaseFrames = new Set();
+    const selectedMainIndex = frame ? mainIndex : 4;
     for (var xg = 0; xg < parseFloat(ySpanCount) + 3; xg++) {
       if (xg > 0) {
         if (xg < parseFloat(ySpanCount) + 2) {
@@ -696,15 +702,15 @@
                   let plan;
                   for (let short = 0; short <= 2; short++) {
                     for (const sleeve of [0, 250, 500, 750]) {
-                      const tall = Math.floor((room - short * 1000 - sleeve - 80 + 1e-4) / mainSize);
+                      const tall = Math.floor((room - short * 1000 - sleeve - (minUpperJack - jackTolerance) * 1000) / mainSize);
                       const adjustment = room - tall * mainSize - short * 1000 - sleeve;
-                      if (tall >= 0 && adjustment <= maxUpperJack * 1000 + 1e-4 &&
+                      if (tall >= 0 && adjustment < (maxUpperJack + 0.25 - jackTolerance) * 1000 &&
                           (!plan || tall > plan.tall || (tall === plan.tall && adjustment < plan.adjustment))) {
                         plan = {tall, short, sleeve, adjustment};
                       }
                     }
                   }
-                  if (!plan) invalid('所選主架與接續桿件無法配合部分支撐高度，並將上調整座伸出量控制在 40 cm 內。請調整高度或改選主架。', 'v60h');
+                  if (!plan) invalid('所選主架與接續桿件無法配合部分支撐高度，並使上調整座伸出量達到 8 cm 且小於 35 cm。請調整高度或改選主架。', 'v60h');
                   quantities[frameIndex]++;
                   v61150Grid[i01][xg] = plan.tall;
                   v61100Grid[i01][xg] = plan.short;
@@ -875,15 +881,58 @@
     }
     function stackBelowSleeves(x, y) {
       return v60100Grid[x][y] + v60150Grid[x][y] * 1.5 + v60300Grid[x][y] * 3 +
-        v61100Grid[x][y] + v61150Grid[x][y] * catalog[frame ? mainIndex : 4].size + (frame?.size ?? 0);
+        v61100Grid[x][y] + v61150Grid[x][y] * catalog[selectedMainIndex].size +
+        replacement150Grid[x][y] * catalog[4].size +
+        (tallerBaseFrames.has(x + '/' + y) ? catalog[1].size : (frame?.size ?? 0));
     }
     // 補足原配置預留給上調整座的高度，再統計材料與計算接點。
     for (let x = 1; x <= xSpanCount + 1; x++) {
       for (let y = 1; y <= ySpanCount + 1; y++) {
         const extension = heights[x][y] - baseHeight - socketHeight - stackBelowSleeves(x, y) -
           v62025Grid[x][y] * 0.25 - v62050Grid[x][y] * 0.5;
-        const extra = Math.max(0, Math.ceil((extension - maxUpperJack - 1e-7) / 0.25));
-        v62025Grid[x][y] += extra;
+        if (extension >= minUpperJack - jackTolerance && extension < maxUpperJack - jackTolerance) continue;
+
+        const short = v62025Grid[x][y];
+        const long = v62050Grid[x][y];
+        let extra = Math.floor((extension - maxUpperJack + jackTolerance) / 0.25) + 1;
+        if (extension < minUpperJack - jackTolerance) {
+          extra = -Math.ceil((minUpperJack - jackTolerance - extension) / 0.25);
+        }
+
+        const adjusted = extension - extra * 0.25;
+        if (short + 2 * long + extra < 0 || adjusted < minUpperJack - jackTolerance ||
+            adjusted >= maxUpperJack - jackTolerance) {
+          invalid('支撐點（' + x + '、' + y + '）無法配出 8 cm 以上且小於 35 cm 的上調整座伸出量。', 'v60h');
+        }
+
+        // 優先用更長的主架替換頂部組合。每次替換可增加 25 cm。
+        let sleeveUnits = short + 2 * long + extra;
+        if (extra > 0 && short > 0) {
+          if (long > 0) {
+            v61100Grid[x][y]++;
+            sleeveUnits -= 4;
+          } else if (v61100Grid[x][y] > 0) {
+            v61100Grid[x][y]--;
+            replacement150Grid[x][y]++;
+            sleeveUnits -= 2;
+          } else if (mainSize === 1000 && v61150Grid[x][y] > 0) {
+            v61150Grid[x][y]--;
+            replacement150Grid[x][y]++;
+            sleeveUnits -= 2;
+          } else if (v61150Grid[x][y] === 0 && v60100Grid[x][y] > 0) {
+            v60100Grid[x][y]--;
+            v60150Grid[x][y]++;
+            sleeveUnits -= 2;
+          } else if (v61150Grid[x][y] === 0 && frameIndex === 0) {
+            quantities[0]--;
+            quantities[1]++;
+            tallerBaseFrames.add(x + '/' + y);
+            sleeveUnits -= 2;
+          }
+        }
+
+        v62025Grid[x][y] = sleeveUnits % 2;
+        v62050Grid[x][y] = Math.floor(sleeveUnits / 2);
       }
     }
     function supportFrameTop(x, y) {
@@ -897,7 +946,8 @@
         quantities[0] += v60100Grid[i_10][j_10];
         quantities[1] += v60150Grid[i_10][j_10];
         quantities[3] += v61100Grid[i_10][j_10];
-        quantities[frame ? mainIndex : 4] += v61150Grid[i_10][j_10];
+        quantities[selectedMainIndex] += v61150Grid[i_10][j_10];
+        quantities[4] += replacement150Grid[i_10][j_10];
         quantities[5] += v62025Grid[i_10][j_10];
         quantities[6] += v62050Grid[i_10][j_10];
         quantities[7] += v62020Grid[i_10][j_10];
@@ -907,8 +957,8 @@
           const i = i_10, j = j_10;
           const parts = [
             [9, j48601Grid[i][j]], [7, v62020Grid[i][j]],
-            [frameIndex, frame ? 1 : 0], [0, v60100Grid[i][j]], [1, v60150Grid[i][j]], [2, v60300Grid[i][j]],
-            [frame ? mainIndex : 4, v61150Grid[i][j]], [3, v61100Grid[i][j]],
+            [tallerBaseFrames.has(i + '/' + j) ? 1 : frameIndex, frame ? 1 : 0], [0, v60100Grid[i][j]], [1, v60150Grid[i][j]], [2, v60300Grid[i][j]],
+            [selectedMainIndex, v61150Grid[i][j]], [3, v61100Grid[i][j]], [4, replacement150Grid[i][j]],
             [6, v62050Grid[i][j]], [5, v62025Grid[i][j]], [8, u48601Grid[i][j]]
           ].filter(([, amount]) => amount !== 0);
           capture(supports, {i, j, parts});
