@@ -347,7 +347,7 @@ details.fold>summary:hover{color:var(--ink)}
 <script>
 // ---------- parameters ----------
 const DEF={p1:6000,p2:5725,p3:2300,p4:1900,p5:1700,p6:5000,q1:1600,q2:1000,q3:1000,q4:2000,q5:580,q6:3000,
-  f1:21,
+  f1:15,
   z1:80.84,z2:2.5,z3:2.4,z4:0.2,z8:0.2,z5:1500,z6:200,z7:1.512,z9:3,z10:150,z11:400,
   z12:75,z13:6,z14:70000,z15:1.008,z16:240,z17:75,z18:6,z19:70000,z20:0.2,z21:1,z22:900,z23:1,z24:0.3,z25:300,z26:170,z27:150,z29:0,z30:500,z31:1,z32:300};
 const LEGS=4; // 載重試驗值 = 1 座 4 支腳之整體強度
@@ -400,7 +400,7 @@ function stkFor(sc){                     // 斷面於清單中之項目與已啟
   return s?{s,on:s.L.filter(l=>STK[stkKey(s,l)]!==false)}:null;
 }
 const DIRS={T:'橫向',L:'縱向'};          // 橫向＝垂直梁軸（沿梁寬）；縱向＝沿梁軸（沿梁長）
-const DEF_BARS=()=>[{t:'tim',b:90,h:150,dir:'T'},{t:'h',s:DEF_H,dir:'L'}];
+const DEF_BARS=()=>[{t:'tim',b:45,h:90,dir:'T'},{t:'h',s:DEF_H,dir:'L'}];
 const MAXBARS=6;
 let BARS=DEF_BARS();
 function cleanBars(a){                  // 驗證儲存檔／專案檔內之墊條資料
@@ -524,7 +524,7 @@ function renderBars(){
 $('bars').addEventListener('change',e=>{
   const el=e.target,i=+el.dataset.i,f=el.dataset.f;if(!(i>=0)||!f||!BARS[i])return;
   const r=BARS[i];
-  if(f==='t'){const t=el.value;BARS[i]=t==='tim'?{t,b:90,h:150,dir:r.dir}:{t,s:BART[t].def,dir:r.dir};}
+  if(f==='t'){const t=el.value;BARS[i]=t==='tim'?{t,b:45,h:90,dir:r.dir}:{t,s:BART[t].def,dir:r.dir};}
   else if(f==='dir')r.dir=el.value==='L'?'L':'T';
   else if(f==='s'){
     // 改為自訂時，以目前選用之標準斷面尺寸為起始值
